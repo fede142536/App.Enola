@@ -1,0 +1,3628 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover">
+<title>Enola</title>
+<!-- PWA meta tags -->
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#2c5f8a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Enola">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="icon" type="image/png" sizes="512x512" href="icon-512.png">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+:root{
+  --bg:#f7f6f2;--surface:#fff;--border:#e8e5df;--text:#1a1a18;--muted:#888780;
+  --accent:#2c5f8a;--accent-light:#e6f1fb;--danger:#a32d2d;--danger-light:#fcebeb;
+  --success:#2d7a3a;--success-light:#e8f5eb;--warning:#ba7517;--warning-light:#faeeda;
+  --invest:#534ab7;--invest-light:#eeedfe;--save:#1a6b6b;--save-light:#e0f5f5;
+  --radius:14px;--radius-sm:8px;--shadow:0 1px 3px rgba(0,0,0,.08);
+}
+[data-theme="dark"]{
+  --bg:#1a1a1f;--surface:#252530;--border:#3a3a45;--text:#e8e6e0;--muted:#9a9890;
+  --accent:#5ba0d9;--accent-light:#1d3045;--danger:#e57373;--danger-light:#3a2020;
+  --success:#7bbf85;--success-light:#1f3322;--warning:#e0a04a;--warning-light:#3a2c18;
+  --invest:#9489e0;--invest-light:#26223a;--save:#5cbfbf;--save-light:#1a3535;
+  --shadow:0 1px 3px rgba(0,0,0,.4);
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{font-family:-apple-system,'SF Pro Text','Helvetica Neue',sans-serif;background:var(--bg);color:var(--text);min-height:100vh}
+/* NAV */
+.nav{position:fixed;bottom:0;left:0;right:0;background:var(--surface);border-top:1px solid var(--border);display:flex;z-index:100;padding-bottom:env(safe-area-inset-bottom)}
+.nav-btn{flex:1;padding:9px 1px 7px;border:none;background:none;font-size:8.5px;color:var(--muted);cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px;transition:color .15s}
+.nav-btn.active{color:var(--accent)}
+.nav-icon{font-size:17px;line-height:1}
+/* LAYOUT */
+.page{display:none;padding:0 0 82px;min-height:100vh}
+.page.active{display:block}
+.header{background:var(--surface);border-bottom:1px solid var(--border);padding:13px 16px;position:sticky;top:0;z-index:50}
+.header h1{font-size:17px;font-weight:600;letter-spacing:-.3px}
+.header p{font-size:12px;color:var(--muted);margin-top:2px}
+.card{background:var(--surface);border-radius:var(--radius);border:1px solid var(--border);padding:15px;margin:10px 16px;box-shadow:var(--shadow)}
+.card-title{font-size:11px;font-weight:500;color:var(--muted);text-transform:uppercase;letter-spacing:.6px;margin-bottom:12px}
+/* FORM */
+.form-group{margin-bottom:12px}
+.form-label{font-size:12px;font-weight:500;color:var(--muted);margin-bottom:5px;display:block}
+.form-input,.form-select,.form-textarea{width:100%;padding:11px 13px;border:1px solid var(--border);border-radius:var(--radius-sm);font-size:15px;background:var(--bg);color:var(--text);appearance:none;-webkit-appearance:none;outline:none;transition:border-color .15s}
+.form-input:focus,.form-select:focus,.form-textarea:focus{border-color:var(--accent);background:#fff}
+.form-textarea{resize:none;height:64px}
+/* TYPE TOGGLE */
+.type-toggle{display:flex;background:var(--bg);border-radius:var(--radius-sm);padding:3px;gap:3px;border:1px solid var(--border)}
+.type-btn{flex:1;padding:8px 2px;border:none;border-radius:6px;font-size:11px;font-weight:500;cursor:pointer;transition:all .15s;background:none;color:var(--muted)}
+.type-btn.active-gasto{background:var(--danger-light);color:var(--danger)}
+.type-btn.active-ingreso{background:var(--success-light);color:var(--success)}
+.type-btn.active-inversion{background:var(--invest-light);color:var(--invest)}
+.type-btn.active-tarjeta{background:var(--warning-light);color:var(--warning)}
+/* AMOUNT */
+.amount-wrap{position:relative}
+.amount-prefix{position:absolute;left:13px;top:50%;transform:translateY(-50%);font-size:14px;color:var(--muted)}
+.amount-input{padding-left:28px!important;font-size:22px!important;font-weight:500}
+/* BUTTONS */
+.btn-primary{width:100%;padding:13px;border:none;border-radius:var(--radius-sm);font-size:15px;font-weight:600;cursor:pointer;transition:all .15s}
+.btn-gasto{background:var(--danger);color:#fff}
+.btn-ingreso{background:var(--success);color:#fff}
+.btn-inversion{background:var(--invest);color:#fff}
+.btn-tarjeta{background:var(--warning);color:#fff}
+.btn-primary:active{transform:scale(.98)}
+.btn-sm{padding:7px 12px;border:1px solid var(--border);border-radius:var(--radius-sm);font-size:12px;background:var(--surface);color:var(--text);cursor:pointer;white-space:nowrap}
+/* CHIPS */
+.summary-row{display:flex;gap:8px;padding:10px 16px 0}
+.chip{flex:1;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:10px 7px;text-align:center}
+.chip-label{font-size:9.5px;color:var(--muted);font-weight:500;text-transform:uppercase;letter-spacing:.5px}
+.chip-val{font-size:14px;font-weight:600;margin-top:3px}
+.chip-val.positive{color:var(--success)}.chip-val.negative{color:var(--danger)}.chip-val.warn{color:var(--warning)}.chip-val.invest{color:var(--invest)}.chip-val.save{color:var(--save)}
+/* TX LIST */
+.tx-list{padding:0 16px}
+.tx-item{background:var(--surface);border-radius:var(--radius-sm);border:1px solid var(--border);padding:11px 13px;margin-bottom:7px;display:flex;align-items:center;gap:10px}
+.tx-icon{width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:15px;flex-shrink:0}
+.tx-icon.gasto{background:var(--danger-light)}.tx-icon.ingreso{background:var(--success-light)}.tx-icon.inversion{background:var(--invest-light)}.tx-icon.tarjeta{background:var(--warning-light)}.tx-icon.save{background:var(--save-light)}
+.tx-info{flex:1;min-width:0}
+.tx-cat{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tx-sub{font-size:11px;color:var(--muted);margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tx-amount{font-size:13px;font-weight:600;flex-shrink:0;max-width:38%;text-align:right;word-break:break-all}
+.tx-amount.gasto{color:var(--danger)}.tx-amount.ingreso{color:var(--success)}.tx-amount.inversion{color:var(--invest)}.tx-amount.save{color:var(--save)}
+.tx-actions{display:flex;flex-direction:column;gap:1px;flex-shrink:0}
+.tx-del,.tx-edit{background:none;border:none;font-size:14px;cursor:pointer;padding:3px 5px;line-height:1}
+.tx-del{color:#ccc}
+.tx-edit{color:var(--muted)}
+/* NAV MONTH */
+.month-nav{display:flex;align-items:center;justify-content:space-between;padding:10px 16px 0}
+.month-nav button{background:none;border:1px solid var(--border);border-radius:var(--radius-sm);padding:5px 13px;font-size:14px;cursor:pointer;color:var(--text)}
+.month-nav span{font-size:15px;font-weight:600}
+/* BARS */
+.bar-wrap{display:flex;flex-direction:column;gap:8px}
+.bar-row{display:flex;align-items:center;gap:8px}
+.bar-label{font-size:11px;width:108px;flex-shrink:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar-track{flex:1;height:7px;background:var(--bg);border-radius:4px;overflow:hidden}
+.bar-fill{height:100%;border-radius:4px;transition:width .4s}
+.bar-val{font-size:11px;color:var(--muted);width:74px;text-align:right;flex-shrink:0}
+/* FILTER */
+.filter-row{display:flex;gap:7px;padding:10px 16px 0;overflow-x:auto;scrollbar-width:none}
+.filter-row::-webkit-scrollbar{display:none}
+.filter-chip{flex-shrink:0;padding:5px 12px;border-radius:20px;border:1px solid var(--border);background:var(--surface);font-size:12px;cursor:pointer;white-space:nowrap;color:var(--muted)}
+.filter-chip.active{background:var(--accent);border-color:var(--accent);color:#fff}
+/* MODAL */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:200;display:none;align-items:flex-end}
+.modal-overlay.open{display:flex}
+.modal{background:var(--surface);border-radius:20px 20px 0 0;padding:18px 16px 32px;width:100%;max-height:90vh;overflow-y:auto}
+.modal-handle{width:36px;height:4px;background:var(--border);border-radius:2px;margin:0 auto 14px}
+.modal-title{font-size:16px;font-weight:600;margin-bottom:14px}
+/* TARJETA CARDS */
+.tc-card{background:var(--surface);border-radius:var(--radius-sm);border:1px solid var(--border);padding:13px;margin-bottom:8px}
+.tc-progress{height:4px;background:var(--bg);border-radius:2px;margin-top:9px;overflow:hidden}
+.tc-progress-fill{height:100%;border-radius:2px;background:var(--warning)}
+.tc-badge{font-size:11px;font-weight:500;padding:3px 9px;border-radius:12px;background:var(--warning-light);color:var(--warning);flex-shrink:0;margin-left:8px}
+/* MISC */
+.inv-badge{font-size:10px;padding:2px 7px;border-radius:10px;background:var(--invest-light);color:var(--invest);display:inline-block;margin-left:4px}
+.two-col{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.empty{text-align:center;padding:36px 24px;color:var(--muted);font-size:14px}
+.empty-icon{font-size:30px;margin-bottom:10px}
+.toast{position:fixed;top:20px;left:50%;transform:translateX(-50%) translateY(-80px);background:#1a1a18;color:#fff;padding:10px 20px;border-radius:20px;font-size:13px;font-weight:500;z-index:999;transition:transform .3s;white-space:nowrap}
+.toast.show{transform:translateX(-50%) translateY(0)}
+.spinner{width:16px;height:16px;border:2px solid var(--border);border-top-color:var(--accent);border-radius:50%;animation:spin .7s linear infinite;flex-shrink:0;display:inline-block}
+@keyframes spin{to{transform:rotate(360deg)}}
+.cat-row{display:flex;align-items:center;justify-content:space-between;padding:9px 0;border-bottom:1px solid var(--border)}
+.cat-row:last-child{border-bottom:none}
+/* CANVAS CHARTS */
+canvas{width:100%!important;max-width:100%}
+/* YEAR SELECTOR */
+.year-tabs{display:flex;gap:6px;padding:10px 16px 0;overflow-x:auto;scrollbar-width:none}
+.year-tabs::-webkit-scrollbar{display:none}
+.year-tab{flex-shrink:0;padding:5px 14px;border-radius:20px;border:1px solid var(--border);background:var(--surface);font-size:12px;cursor:pointer;color:var(--muted)}
+.year-tab.active{background:var(--accent);border-color:var(--accent);color:#fff}
+/* SAVINGS GOAL */
+.goal-bar-wrap{background:var(--bg);border-radius:8px;height:12px;overflow:hidden;margin:8px 0}
+.goal-bar-fill{height:100%;border-radius:8px;background:var(--save);transition:width .5s}
+</style>
+</head>
+<body>
+<div id="toast" class="toast"></div>
+
+<!-- MODAL NUEVA CATEGORÍA -->
+<div class="modal-overlay" id="modal-cat" onclick="if(event.target===this)closeCatModal()">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <div class="modal-title">Nueva categoría</div>
+    <div class="form-group"><label class="form-label">Tipo</label>
+      <select id="new-cat-tipo" class="form-select"><option value="Gasto">Gasto</option><option value="Ingreso">Ingreso</option><option value="Inversion">Inversión</option><option value="Tarjeta">Tarjeta</option></select>
+    </div>
+    <div class="form-group"><label class="form-label">Nombre</label><input type="text" id="new-cat-name" class="form-input" placeholder="Ej: Mascotas"></div>
+    <div class="form-group"><label class="form-label">Subcategorías (separadas por coma)</label><input type="text" id="new-cat-subs" class="form-input" placeholder="Ej: Veterinario, Alimento, Otros"></div>
+    <button class="btn-primary" style="background:var(--accent);color:#fff" onclick="guardarNuevaCat()">Agregar</button>
+  </div>
+</div>
+
+<!-- MODAL PRESUPUESTO -->
+<div class="modal-overlay" id="modal-presup" onclick="if(event.target===this)closePresupModal()">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <div class="modal-title" id="presup-modal-title">Nuevo presupuesto</div>
+    <div class="form-group"><label class="form-label">Categoría de gasto</label>
+      <select id="presup-cat" class="form-select"></select>
+    </div>
+    <div class="form-group"><label class="form-label">Tope mensual ($)</label>
+      <div class="amount-wrap"><span class="amount-prefix">$</span>
+        <input type="number" id="presup-monto" class="form-input amount-input" placeholder="0" inputmode="decimal" step="any">
+      </div>
+    </div>
+    <div style="display:flex;gap:8px;margin-top:14px">
+      <button class="btn-sm" style="flex:1" onclick="closePresupModal()">Cancelar</button>
+      <button class="btn-primary" style="flex:2;background:var(--accent);color:#fff;padding:11px" onclick="guardarPresup()">Guardar</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL RENOMBRAR CATEGORÍA -->
+<div class="modal-overlay" id="modal-rename" onclick="if(event.target===this)closeRenameModal()">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <div class="modal-title">Renombrar categoría</div>
+    <p style="font-size:12px;color:var(--muted);margin-bottom:10px">Esto reemplaza el nombre en TODOS los movimientos existentes.</p>
+    <div class="form-group"><label class="form-label">Categoría actual</label>
+      <select id="rename-cat-from" class="form-select" onchange="updateRenameInfo()"></select>
+    </div>
+    <div id="rename-info" style="font-size:12px;color:var(--muted);margin-bottom:10px"></div>
+    <div class="form-group"><label class="form-label">Nuevo nombre</label>
+      <input type="text" id="rename-cat-to" class="form-input" placeholder="Nuevo nombre">
+    </div>
+    <div style="display:flex;gap:8px;margin-top:14px">
+      <button class="btn-sm" style="flex:1" onclick="closeRenameModal()">Cancelar</button>
+      <button class="btn-primary" style="flex:2;background:var(--accent);color:#fff;padding:11px" onclick="aplicarRename()">Renombrar</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL DETALLE DE CATEGORÍA (dashboard interactivo) -->
+<div class="modal-overlay" id="modal-cat-detail" onclick="if(event.target===this)closeCatDetail()">
+  <div class="modal" style="max-height:92vh">
+    <div class="modal-handle"></div>
+    <div class="modal-title" id="cat-detail-title">Detalle</div>
+    <div id="cat-detail-content" style="overflow-y:auto;max-height:60vh"></div>
+    <button class="btn-sm" style="margin-top:14px" onclick="closeCatDetail()">Cerrar</button>
+  </div>
+</div>
+
+<!-- MODAL EDITAR MOVIMIENTO -->
+<div class="modal-overlay" id="modal-edit" onclick="if(event.target===this)closeEditModal()">
+  <div class="modal" style="max-height:92vh">
+    <div class="modal-handle"></div>
+    <div class="modal-title">Editar movimiento</div>
+    <div id="edit-form-content"></div>
+    <div style="display:flex;gap:8px;margin-top:14px">
+      <button class="btn-sm" style="flex:1" onclick="closeEditModal()">Cancelar</button>
+      <button class="btn-primary" style="flex:2;background:var(--accent);color:#fff;padding:11px" onclick="guardarEdit()">Guardar cambios</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL IMPORT PREVIEW -->
+<div class="modal-overlay" id="modal-import" onclick="if(event.target===this)closeImportModal()">
+  <div class="modal" style="max-height:92vh">
+    <div class="modal-handle"></div>
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px">
+      <div class="modal-title" style="margin:0" id="import-modal-title">Vista previa</div>
+      <span id="import-count-badge" style="font-size:11px;background:var(--accent-light);color:var(--accent);padding:3px 10px;border-radius:12px;font-weight:500"></span>
+    </div>
+    <p style="font-size:12px;color:var(--muted);margin-bottom:12px">Revisá y eliminá lo que no corresponda antes de importar.</p>
+    <div id="import-preview-list" style="max-height:52vh;overflow-y:auto;margin-bottom:14px"></div>
+    <div style="display:flex;gap:8px">
+      <button class="btn-sm" style="flex:1" onclick="closeImportModal()">Cancelar</button>
+      <button class="btn-primary" style="flex:2;background:var(--accent);color:#fff;padding:12px" onclick="confirmarImport()">Importar</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════ -->
+<!-- PAGE: CARGAR -->
+<!-- ═══════════════════════════════════════════════════════════ -->
+<div id="page-cargar" class="page active">
+  <div class="header"><h1>Nuevo movimiento</h1><p id="fecha-hoy"></p></div>
+  <div id="alertas-frecuentes" style="padding:0 16px"></div>
+  <div class="card">
+    <div class="form-group">
+      <div class="type-toggle">
+        <button class="type-btn active-gasto" id="btn-gasto" onclick="setTipo('Gasto')">↑ Gasto</button>
+        <button class="type-btn" id="btn-ingreso" onclick="setTipo('Ingreso')">↓ Ingreso</button>
+        <button class="type-btn" id="btn-inversion" onclick="setTipo('Inversion')">◈ Inv.</button>
+        <button class="type-btn" id="btn-tarjeta" onclick="setTipo('Tarjeta')">▣ Tarjeta</button>
+      </div>
+    </div>
+    <!-- GASTO/INGRESO -->
+    <div id="campos-gi">
+      <div class="form-group"><label class="form-label">Importe (ARS)</label>
+        <div class="amount-wrap"><span class="amount-prefix">$</span>
+          <input type="text" id="inp-importe" class="form-input amount-input" placeholder="0" inputmode="decimal" oninput="updateImporteCalc()">
+        </div>
+        <div id="importe-calc-preview" style="font-size:11px;color:var(--accent);margin-top:4px;display:none"></div>
+      </div>
+      <div class="form-group"><label class="form-label">Moneda</label>
+        <select id="inp-moneda" class="form-select" onchange="toggleUSD()">
+          <option value="ARS">🇦🇷 Pesos (ARS)</option>
+          <option value="USD">🇺🇸 Dólares (USD)</option>
+        </select>
+      </div>
+      <div class="form-group" id="usd-tc-group" style="display:none"><label class="form-label">Tipo de cambio (ARS/USD)</label>
+        <input type="number" id="inp-tc" class="form-input" placeholder="Ej: 1250" inputmode="decimal" step="any">
+      </div>
+      <div class="form-group"><label class="form-label">Categoría</label>
+        <div style="display:flex;gap:8px"><select id="inp-cat" class="form-select" style="flex:1" onchange="updateSubcats()"></select>
+          <button class="btn-sm" onclick="openCatModal()">+ Cat.</button>
+        </div>
+      </div>
+      <div class="form-group"><label class="form-label">Subcategoría</label><select id="inp-subcat" class="form-select"></select></div>
+      <div class="form-group"><label class="form-label">Cuenta</label>
+        <select id="inp-cuenta" class="form-select">
+          <option>Cuentas</option><option>Efectivo</option><option>Tarjetas de crédito</option>
+          <option>Balanz</option><option>Cuenta DNI</option><option>Galicia</option><option>Naranja X</option><option>BPat</option><option>MODO</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Fecha</label>
+        <input type="date" id="inp-fecha" class="form-input">
+        <div style="display:flex;gap:6px;margin-top:6px">
+          <button type="button" class="btn-sm" style="flex:1;font-size:11px" onclick="setFechaQuick('inp-fecha',0)">Hoy</button>
+          <button type="button" class="btn-sm" style="flex:1;font-size:11px" onclick="setFechaQuick('inp-fecha',-1)">Ayer</button>
+          <button type="button" class="btn-sm" style="flex:1;font-size:11px" onclick="setFechaQuick('inp-fecha',-2)">-2d</button>
+          <button type="button" class="btn-sm" style="flex:1;font-size:11px" onclick="setFechaQuick('inp-fecha',-7)">-7d</button>
+        </div>
+      </div>
+      <div class="form-group" id="ahorro-toggle-group" style="display:none">
+        <label style="display:flex;align-items:center;gap:10px;font-size:13px;cursor:pointer;padding:10px 12px;background:var(--save-light);border-radius:var(--radius-sm);margin-bottom:6px">
+          <input type="checkbox" id="inp-ahorro" style="width:18px;height:18px;cursor:pointer;accent-color:var(--save)" onchange="onAhorroToggle()">
+          <span style="color:var(--save);font-weight:500">🏦 Es un ahorro (suma al fondo)</span>
+        </label>
+        <label style="display:flex;align-items:center;gap:10px;font-size:13px;cursor:pointer;padding:10px 12px;background:var(--save-light);border-radius:var(--radius-sm)">
+          <input type="checkbox" id="inp-usa-ahorro" style="width:18px;height:18px;cursor:pointer;accent-color:var(--save)" onchange="onUsaAhorroToggle()">
+          <span style="color:var(--save);font-weight:500">💸 Sale de mis ahorros (resta del fondo)</span>
+        </label>
+      </div>
+      <div class="form-group" id="recuperable-group" style="display:none">
+        <label class="form-label">Monto recuperable (opcional)</label>
+        <div class="amount-wrap"><span class="amount-prefix">$</span>
+          <input type="number" id="inp-recup" class="form-input amount-input" placeholder="0" inputmode="decimal" step="any">
+        </div>
+        <p style="font-size:11px;color:var(--muted);margin-top:4px">💡 Para gastos compartidos: ej. cena con amigos por $10.000 donde te devuelven $7.500.</p>
+      </div>
+      <div class="form-group"><label class="form-label">Nota (opcional)</label><textarea id="inp-nota" class="form-textarea" placeholder="Descripción..."></textarea></div>
+    </div>
+    <!-- INVERSIÓN -->
+    <div id="campos-inv" style="display:none">
+      <div class="two-col">
+        <div class="form-group"><label class="form-label">Categoría</label>
+          <select id="inv-cat" class="form-select" onchange="updateInvSubcats()"></select>
+        </div>
+        <div class="form-group"><label class="form-label">Operación</label>
+          <select id="inv-subcat" class="form-select"></select>
+        </div>
+      </div>
+      <div class="form-group"><label class="form-label">Ticker / Fondo</label><input type="text" id="inv-ticker" class="form-input" placeholder="BCMMA, AL30, SPY, IRCFO…"></div>
+      <div class="two-col">
+        <div class="form-group"><label class="form-label">Importe ARS</label>
+          <div class="amount-wrap"><span class="amount-prefix">$</span><input type="number" id="inv-ars" class="form-input" style="padding-left:26px" placeholder="0" inputmode="decimal" step="any"></div>
+        </div>
+        <div class="form-group"><label class="form-label">Importe USD</label>
+          <div class="amount-wrap"><span class="amount-prefix" style="font-size:11px;left:8px">USD</span><input type="number" id="inv-usd" class="form-input" style="padding-left:40px" placeholder="0" inputmode="decimal" step="any"></div>
+        </div>
+      </div>
+      <div class="form-group"><label class="form-label">Fecha</label><input type="date" id="inv-fecha" class="form-input"></div>
+      <div class="form-group"><label class="form-label">Nota (opcional)</label><textarea id="inv-nota" class="form-textarea" placeholder="Descripción..."></textarea></div>
+    </div>
+    <!-- TARJETA -->
+    <div id="campos-tc" style="display:none">
+      <div class="form-group"><label class="form-label">Descripción del gasto</label><input type="text" id="tc-desc" class="form-input" placeholder="Ej: Cuotas celular, Netflix"></div>
+      <div class="two-col">
+        <div class="form-group"><label class="form-label">Tarjeta</label>
+          <select id="tc-tarjeta" class="form-select"><option>Visa</option><option>Mastercard</option><option>Amex</option><option>Cabal</option><option>Naranja</option><option>Otra</option></select>
+        </div>
+        <div class="form-group"><label class="form-label">Categoría</label>
+          <select id="tc-cat" class="form-select"></select>
+        </div>
+      </div>
+      <div class="form-group">
+        <label style="display:flex;align-items:center;gap:10px;font-size:13px;cursor:pointer;padding:10px 12px;background:var(--warning-light);border-radius:var(--radius-sm)">
+          <input type="checkbox" id="tc-frecuente" style="width:18px;height:18px;cursor:pointer;accent-color:var(--warning)" onchange="toggleFrecuente()">
+          <span style="color:var(--warning);font-weight:500">🔁 Gasto frecuente (mensual fijo)</span>
+        </label>
+      </div>
+      <div class="form-group"><label class="form-label" id="tc-total-label">Monto total ($)</label>
+        <div class="amount-wrap"><span class="amount-prefix">$</span>
+          <input type="number" id="tc-total" class="form-input amount-input" placeholder="0" inputmode="decimal" step="any" oninput="calcCuota()">
+        </div>
+      </div>
+      <div class="two-col" id="tc-cuotas-row">
+        <div class="form-group"><label class="form-label">Cuotas totales</label><input type="number" id="tc-cuotas" class="form-input" placeholder="1" min="1" inputmode="numeric" oninput="calcCuota()"></div>
+        <div class="form-group"><label class="form-label" id="tc-mes-label">1ª cuota en</label><input type="month" id="tc-mes-inicio" class="form-input"></div>
+      </div>
+      <div class="two-col" id="tc-frec-row" style="display:none">
+        <div class="form-group"><label class="form-label">Mes de inicio</label><input type="month" id="tc-mes-inicio-frec" class="form-input"></div>
+        <div class="form-group"><label class="form-label">Mes de fin (opcional)</label><input type="month" id="tc-mes-fin" class="form-input"></div>
+      </div>
+      <div id="tc-preview" style="display:none;margin-bottom:12px">
+        <div style="background:var(--warning-light);border-radius:var(--radius-sm);padding:10px 14px;display:flex;justify-content:space-between;align-items:center">
+          <span id="tc-cuota-label" style="font-size:12px;color:var(--warning);font-weight:500">Valor por cuota</span>
+          <span style="font-size:20px;font-weight:600;color:var(--warning)" id="tc-cuota-val">$0</span>
+        </div>
+      </div>
+      <div class="form-group"><label class="form-label">Fecha</label><input type="date" id="tc-fecha" class="form-input"></div>
+      <div class="form-group"><label class="form-label">Nota (opcional)</label><textarea id="tc-nota" class="form-textarea" placeholder="Descripción adicional..."></textarea></div>
+    </div>
+    <button id="btn-guardar" class="btn-primary btn-gasto" onclick="guardar()">Guardar gasto</button>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════ -->
+<!-- PAGE: MOVIMIENTOS -->
+<!-- ═══════════════════════════════════════════════════════════ -->
+<div id="page-mov" class="page">
+  <div class="header"><h1>Movimientos</h1></div>
+  <div class="month-nav"><button onclick="cambiarMes(-1)">‹</button><span id="mes-label"></span><button onclick="cambiarMes(1)">›</button></div>
+
+  <div class="filter-row">
+    <div class="filter-chip active" onclick="setFiltro('Todos',this)">Todos</div>
+    <div class="filter-chip" onclick="setFiltro('Gasto',this)">Gastos</div>
+    <div class="filter-chip" onclick="setFiltro('Ingreso',this)">Ingresos</div>
+    <div class="filter-chip" onclick="setFiltro('Tarjeta',this)">Tarjetas</div>
+  </div>
+  <div style="padding:0 16px 8px"><input type="search" id="mov-search" class="form-input" placeholder="🔍 Buscar por nota, categoría, ticker..." style="font-size:13px;padding:8px 12px" oninput="onSearchMovs()"></div>
+  <div id="mov-arrastre" style="padding:8px 16px 0;font-size:11px;color:var(--muted);text-align:center;display:none"></div>
+  <div class="summary-row" id="mov-summary"></div>
+  <div style="height:10px"></div>
+  <div id="mov-presup-resumen" style="padding:0 16px 8px;display:none"></div>
+  <div class="tx-list" id="tx-list"></div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════ -->
+<!-- PAGE: TARJETAS -->
+<!-- ═══════════════════════════════════════════════════════════ -->
+<div id="page-tc" class="page">
+  <div class="header"><h1>Tarjetas de crédito</h1><p>No afecta el balance mensual</p></div>
+  <div class="month-nav"><button onclick="cambiarMesTc(-1)">‹</button><span id="tc-mes-label"></span><button onclick="cambiarMesTc(1)">›</button></div>
+  <div class="summary-row" id="tc-summary"></div>
+  <div style="height:4px"></div>
+  <div class="card"><div class="card-title">Balance del mes</div><div id="tc-balance"></div></div>
+  <div class="card"><div class="card-title">Activas</div><div id="tc-activas"></div></div>
+  <div class="card"><div class="card-title">Completados</div><div id="tc-completas"></div></div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════ -->
+<!-- PAGE: INVERSIONES -->
+<!-- ═══════════════════════════════════════════════════════════ -->
+<div id="page-inv" class="page">
+  <div class="header"><h1>Inversiones</h1><p>Cartera y movimientos</p></div>
+  <div class="month-nav"><button onclick="cambiarMesInv(-1)">‹</button><span id="inv-mes-label"></span><button onclick="cambiarMesInv(1)">›</button></div>
+  <div class="summary-row" id="inv-summary"></div>
+  <div style="height:4px"></div>
+  <div class="card"><div class="card-title">Balance del mes</div><div id="inv-balance"></div></div>
+  <div class="card"><div class="card-title">Movimientos del mes</div><div id="inv-movs"></div></div>
+  <div class="card">
+    <div class="card-title">Histórico total</div>
+    <div id="inv-historico-kpis" class="summary-row" style="padding:0 0 12px"></div>
+    <canvas id="chart-inv-historico" height="180"></canvas>
+    <div id="inv-top-tickers" style="margin-top:14px"></div>
+  </div>
+  <div class="card"><div class="card-title">Cartera (acumulado)</div><div id="inv-cartera"></div></div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════ -->
+<!-- PAGE: DASHBOARD -->
+<!-- ═══════════════════════════════════════════════════════════ -->
+<div id="page-dash" class="page">
+  <div class="header"><h1>Dashboard</h1><p>Histórico desde 2024</p></div>
+  <div class="year-tabs" id="year-tabs"></div>
+  <div class="summary-row" id="dash-kpis"></div>
+  <div style="height:4px"></div>
+
+  <div class="card">
+    <div class="card-title">Ingresos vs Gastos</div>
+    <div id="dash-detail" style="background:var(--bg);border-radius:var(--radius-sm);padding:9px 12px;margin-bottom:10px;font-size:12px;color:var(--muted);text-align:center">Tocá una columna para ver el detalle</div>
+    <canvas id="chart-mensual" height="200"></canvas>
+  </div>
+  <div class="card">
+    <div class="card-title">Balance mensual</div>
+    <div id="dash-balance-detail" style="background:var(--bg);border-radius:var(--radius-sm);padding:9px 12px;margin-bottom:10px;font-size:12px;color:var(--muted);text-align:center">Tocá un punto para ver el balance del mes</div>
+    <canvas id="chart-balance" height="160"></canvas>
+  </div>
+  <div class="card">
+    <div class="card-title">Gastos por categoría</div>
+    <div class="bar-wrap" id="dash-bars-gasto"></div>
+  </div>
+  <div class="card">
+    <div class="card-title">Saldo por cuenta</div>
+    <div id="dash-cuentas"></div>
+  </div>
+  <div class="card" id="dash-usd-card" style="display:none">
+    <div class="card-title">💵 Flujo USD del año</div>
+    <div id="dash-usd"></div>
+  </div>
+  <div class="card">
+    <div class="card-title">Ingresos por categoría</div>
+    <div class="bar-wrap" id="dash-bars-ingreso"></div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════ -->
+<!-- PAGE: AHORROS -->
+<!-- ═══════════════════════════════════════════════════════════ -->
+<div id="page-ahorro" class="page">
+  <div class="header"><h1>Ahorros</h1><p>Fondo de retiro y metas</p></div>
+
+  <!-- Mis ahorros -->
+  <div class="card">
+    <div class="card-title" id="fondo-title">Mis ahorros</div>
+    <div id="fondo-msg" style="font-size:12px;color:var(--muted);background:var(--save-light);border-radius:var(--radius-sm);padding:9px 12px;margin-bottom:10px;display:none"></div>
+    <div class="summary-row" style="padding:0 0 12px" id="fondo-kpis"></div>
+    <canvas id="chart-fondo" height="180"></canvas>
+  </div>
+
+  <!-- Mis dólares -->
+  <div class="card" id="usd-card" style="display:none">
+    <div class="card-title">💵 Mis dólares</div>
+    <div id="usd-msg" style="font-size:12px;color:var(--muted);margin-bottom:10px"></div>
+    <div class="summary-row" style="padding:0 0 12px" id="usd-kpis"></div>
+    <div id="usd-detail"></div>
+  </div>
+
+  <!-- Balance acumulado -->
+  <div class="card">
+    <div class="card-title">Balance neto acumulado (desde 2024)</div>
+    <canvas id="chart-acum" height="180"></canvas>
+  </div>
+
+  <!-- Metas de ahorro -->
+  <div class="card">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+      <div class="card-title" style="margin:0">Mis metas</div>
+      <button class="btn-sm" onclick="openMetaModal()">+ Nueva meta</button>
+    </div>
+    <div id="metas-list"></div>
+  </div>
+
+  <!-- Depósito a meta -->
+  <div class="card" id="depositar-card" style="display:none">
+    <div class="card-title">Depositar en meta</div>
+    <div class="form-group"><label class="form-label">Meta</label><select id="dep-meta" class="form-select"></select></div>
+    <div class="form-group"><label class="form-label">Monto ($)</label>
+      <div class="amount-wrap"><span class="amount-prefix">$</span><input type="number" id="dep-monto" class="form-input amount-input" placeholder="0" inputmode="decimal" step="any"></div>
+    </div>
+    <button class="btn-primary" style="background:var(--save);color:#fff" onclick="depositarMeta()">Depositar</button>
+  </div>
+</div>
+
+<!-- MODAL NUEVA META -->
+<div class="modal-overlay" id="modal-meta" onclick="if(event.target===this)closeMetaModal()">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <div class="modal-title">Nueva meta de ahorro</div>
+    <div class="form-group"><label class="form-label">Nombre</label><input type="text" id="meta-nombre" class="form-input" placeholder="Ej: Vacaciones, Auto, Emergencias"></div>
+    <div class="form-group"><label class="form-label">Objetivo ($)</label>
+      <div class="amount-wrap"><span class="amount-prefix">$</span><input type="number" id="meta-objetivo" class="form-input amount-input" placeholder="0" inputmode="decimal" step="any"></div>
+    </div>
+    <div class="form-group"><label class="form-label">Emoji</label>
+      <div style="display:flex;gap:8px;flex-wrap:wrap" id="emoji-picker">
+        🎯🏖️🚗🏠💊✈️🎓💍📱🐶💰🏋️🎸🌍
+        <script>
+          document.getElementById('emoji-picker').querySelectorAll('*').forEach(el=>{});
+        </script>
+      </div>
+      <input type="text" id="meta-emoji" class="form-input" style="margin-top:8px" placeholder="Ej: 🏖️" maxlength="2" value="🎯">
+    </div>
+    <button class="btn-primary" style="background:var(--save);color:#fff" onclick="guardarMeta()">Crear meta</button>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════ -->
+<!-- PAGE: IMPORTAR -->
+<!-- ═══════════════════════════════════════════════════════════ -->
+<div id="page-import" class="page">
+  <div class="header"><h1>Importar</h1><p>Excel o PDF del banco</p></div>
+  <div class="card">
+    <div class="card-title">📊 Importar desde Excel</div>
+    <p style="font-size:13px;color:var(--muted);margin-bottom:12px">Detecta automáticamente las columnas: Fecha, Ingreso/Gasto, Categoría, Subcategorías, Importe, Cuenta, Moneda.</p>
+    <label style="display:block;border:2px dashed var(--border);border-radius:var(--radius-sm);padding:20px;text-align:center;cursor:pointer" id="xlsx-zone">
+      <input type="file" id="xlsx-file" accept=".xlsx,.xls,.csv" style="display:none" onchange="handleXlsx(this)">
+      <div style="font-size:26px;margin-bottom:6px">📂</div>
+      <div style="font-size:14px;font-weight:500">Seleccionar archivo</div>
+      <div style="font-size:12px;color:var(--muted);margin-top:3px">.xlsx · .xls · .csv</div>
+    </label>
+    <div id="xlsx-status" style="margin-top:10px;font-size:13px;color:var(--muted);text-align:center;min-height:18px"></div>
+  </div>
+  <div class="card"><div class="card-title">Historial</div><div id="import-history"></div></div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════ -->
+<!-- PAGE: CONFIG -->
+<!-- ═══════════════════════════════════════════════════════════ -->
+<div id="page-config" class="page">
+  <div class="header"><h1>Configuración</h1></div>
+  <div class="card">
+    <div class="card-title">🎨 Apariencia</div>
+    <div style="display:flex;gap:8px">
+      <button class="btn-sm theme-btn" data-theme="auto" onclick="setTheme('auto')" style="flex:1">Auto</button>
+      <button class="btn-sm theme-btn" data-theme="light" onclick="setTheme('light')" style="flex:1">☀ Claro</button>
+      <button class="btn-sm theme-btn" data-theme="dark" onclick="setTheme('dark')" style="flex:1">🌙 Oscuro</button>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-title">💾 Copia de seguridad</div>
+    <p style="font-size:13px;color:var(--muted);margin-bottom:12px">Descargá un archivo JSON con todos tus datos (movimientos, tarjetas, categorías, metas). Subilo a tu Drive o guardalo donde quieras. Si cambiás de celular o se rompe, lo restaurás acá mismo.</p>
+    <div style="display:flex;gap:8px;margin-bottom:8px">
+      <button class="btn-primary" style="background:var(--accent);color:#fff;flex:1" onclick="exportarBackup()">📥 Descargar backup</button>
+      <label class="btn-primary" style="background:#fff;color:var(--accent);border:1px solid var(--accent);flex:1;text-align:center;cursor:pointer">
+        📤 Restaurar
+        <input type="file" id="restore-file" accept=".json" style="display:none" onchange="restaurarBackup(this)">
+      </label>
+    </div>
+    <p style="font-size:11px;color:var(--muted);margin-top:6px">💡 Tip: hacé backup cada vez que cargues movimientos importantes. El archivo es chico (suele pesar menos de 1 MB).</p>
+  </div>
+  <div class="card">
+    <div class="card-title">Exportar a Excel</div>
+    <div class="two-col">
+      <div class="form-group"><label class="form-label">Desde</label><input type="month" id="exp-desde" class="form-input"></div>
+      <div class="form-group"><label class="form-label">Hasta</label><input type="month" id="exp-hasta" class="form-input"></div>
+    </div>
+    <div style="display:flex;gap:8px">
+      <button class="btn-primary" style="background:var(--accent);color:#fff;flex:1" onclick="exportarExcel()">⬇ Excel</button>
+      <button class="btn-primary" style="background:#fff;color:var(--accent);border:1px solid var(--accent);flex:1" onclick="exportarPDF()">📄 PDF mensual</button>
+    </div>
+  </div>
+  <div class="card"><div class="card-title">Resumen total</div><div id="export-stats"></div></div>
+  <div class="card" style="border-color:#e8c4c4">
+    <div class="card-title" style="color:var(--danger)">⚠ Zona de peligro</div>
+    <div class="form-group">
+      <p style="font-size:13px;color:var(--muted);margin-bottom:10px">Si importaste el mismo archivo varias veces o querés empezar de cero, podés borrar todos los movimientos.</p>
+      <button class="btn-primary" style="background:#fff;color:var(--danger);border:1px solid var(--danger)" onclick="confirmarBorrarTodo()">🗑 Borrar todos los movimientos</button>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-title" style="display:flex;justify-content:space-between;align-items:center">
+      <span>📊 Presupuestos mensuales</span><button class="btn-sm" onclick="openPresupModal()">+ Nuevo</button>
+    </div>
+    <p style="font-size:12px;color:var(--muted);margin-bottom:8px">Definí topes mensuales por categoría y la app te avisa cuando te acercás al límite.</p>
+    <div id="presup-manager"></div>
+  </div>
+  <div class="card">
+    <div class="card-title" style="display:flex;justify-content:space-between;align-items:center">
+      <span>Categorías personalizadas</span>
+      <div style="display:flex;gap:6px">
+        <button class="btn-sm" onclick="openRenameModal()">✎ Renombrar</button>
+        <button class="btn-sm" onclick="openCatModal()">+ Nueva</button>
+      </div>
+    </div>
+    <div id="cat-manager"></div>
+  </div>
+</div>
+
+<!-- NAV -->
+<nav class="nav">
+  <button class="nav-btn active" onclick="showPage('cargar',this)"><span class="nav-icon">＋</span><span>Cargar</span></button>
+  <button class="nav-btn" onclick="showPage('mov',this)"><span class="nav-icon">≡</span><span>Movs</span></button>
+  <button class="nav-btn" onclick="showPage('inv',this)"><span class="nav-icon">◈</span><span>Inv.</span></button>
+  <button class="nav-btn" onclick="showPage('dash',this)"><span class="nav-icon">◎</span><span>Dash</span></button>
+  <button class="nav-btn" onclick="showPage('ahorro',this)"><span class="nav-icon">🏦</span><span>Ahorros</span></button>
+  <button class="nav-btn" onclick="showPage('import',this)"><span class="nav-icon">⬆</span><span>Import.</span></button>
+  <button class="nav-btn" onclick="showPage('config',this)"><span class="nav-icon">⚙</span><span>Config</span></button>
+</nav>
+
+<script>
+// ═══════════════════════════════════════════
+// DATOS HISTÓRICOS (del Excel real 2022-2026)
+// ═══════════════════════════════════════════
+const HIST_MONTHLY = [{"mes":"2024-01","gasto":912185.31,"ingreso":1104707.25,"balance":192521.94},{"mes":"2024-02","gasto":655545.55,"ingreso":632454.53,"balance":-23091.02},{"mes":"2024-03","gasto":603830.3,"ingreso":1362863.62,"balance":759033.32},{"mes":"2024-04","gasto":773970.28,"ingreso":408821.9,"balance":-365148.38},{"mes":"2024-05","gasto":906381.25,"ingreso":1013516.16,"balance":107134.91},{"mes":"2024-06","gasto":1078768.94,"ingreso":1604303.56,"balance":525534.62},{"mes":"2024-07","gasto":1234609.58,"ingreso":1882039.2,"balance":647429.62},{"mes":"2024-08","gasto":1229818.5,"ingreso":1697554.29,"balance":467735.79},{"mes":"2024-09","gasto":1303930.61,"ingreso":1862478.36,"balance":558547.75},{"mes":"2024-10","gasto":1367735.46,"ingreso":1875703.5,"balance":507968.04},{"mes":"2024-11","gasto":1512580.87,"ingreso":1849614.28,"balance":337033.41},{"mes":"2024-12","gasto":2459158.4,"ingreso":2037499.85,"balance":-421658.55},{"mes":"2025-01","gasto":2569429.1,"ingreso":2313705.0,"balance":-255724.1},{"mes":"2025-02","gasto":1825863.74,"ingreso":2462438.22,"balance":636574.48},{"mes":"2025-03","gasto":2542308.75,"ingreso":1454054.14,"balance":-1088254.61},{"mes":"2025-04","gasto":1959200.76,"ingreso":2039781.52,"balance":80580.76},{"mes":"2025-05","gasto":2660980.2,"ingreso":1549821.8,"balance":-1111158.4},{"mes":"2025-06","gasto":2019584.54,"ingreso":2631309.47,"balance":611724.93},{"mes":"2025-07","gasto":2726598.19,"ingreso":2138717.0,"balance":-587881.19},{"mes":"2025-08","gasto":2297836.03,"ingreso":2584634.33,"balance":286798.3},{"mes":"2025-09","gasto":4250778.25,"ingreso":2479964.05,"balance":-1770814.2},{"mes":"2025-10","gasto":2762452.06,"ingreso":2472863.58,"balance":-289588.48},{"mes":"2025-11","gasto":2746947.24,"ingreso":3040613.53,"balance":293666.29},{"mes":"2025-12","gasto":3339283.3,"ingreso":3059798.82,"balance":-279484.48},{"mes":"2026-01","gasto":2558554.2,"ingreso":2506179.38,"balance":-52374.82},{"mes":"2026-02","gasto":3209634.78,"ingreso":3332291.28,"balance":122656.5},{"mes":"2026-03","gasto":3177083.65,"ingreso":3071121.77,"balance":-105961.88},{"mes":"2026-04","gasto":3146260.74,"ingreso":3250597.91,"balance":104337.17},{"mes":"2026-05","gasto":5.99,"ingreso":0.0,"balance":-5.99}];
+
+const HIST_CAT_YEAR = {"2024":{"Casa":2802813.99,"Delivery":267395.0,"Enola":105620.0,"Gastos propios":871562.28,"Regalos":161062.0,"Salidas":689335.0,"Salud":120278.0,"Supermercado":2647200.74,"Tany":2748119.13,"Tarjeta de crédito":5636835.69,"Transporte":182125.3,"Vacaciones Gastos":180058.92},"2025":{"Auto":882955.92,"Casa":7389795.84,"Delivery":278601.0,"Enola":412790.0,"Fondo de Retiro":562377.56,"Gastos propios":1039383.86,"Inversiones":96050.44,"Regalos":102000.0,"Salidas":460600.0,"Salud":319541.62,"Supermercado":4440945.92,"Tany":5064280.11,"Tarjeta de crédito":11658393.85,"Transporte":168300.0,"Vacaciones Gastos":1477826.5},"2026":{"Auto":1109285.73,"Casa":2819377.05,"Delivery":88223.0,"Fondo de Retiro":202941.64,"Gastos propios":604192.97,"Inversiones":547812.24,"Regalos":105000.0,"Salidas":259700.0,"Salud":94903.25,"Supermercado":1876334.08,"Tany":1899697.34,"Tarjeta de crédito":3419965.7,"Transporte":20000.0,"Vacaciones Gastos":138200.0}};
+
+const FONDO_DATA = [{"mes":"2025-05","monto":169304.9,"acum":169304.9},{"mes":"2025-06","monto":71951.44,"acum":241256.34},{"mes":"2025-07","monto":77137.58,"acum":318393.92},{"mes":"2025-08","monto":42642.09,"acum":361036.01},{"mes":"2025-09","monto":44127.26,"acum":405163.27},{"mes":"2025-10","monto":53101,"acum":458264.27},{"mes":"2025-11","monto":51792.4,"acum":510056.67},{"mes":"2025-12","monto":52320.89,"acum":562377.56},{"mes":"2026-01","monto":52849.39,"acum":615226.95},{"mes":"2026-02","monto":52245.39,"acum":667472.34},{"mes":"2026-03","monto":97846.86,"acum":765319.2}];
+
+// ═══════════════════════════════════════════
+// CATEGORÍAS REALES
+// ═══════════════════════════════════════════
+const DEFAULT_CATS = {
+  Gasto:{
+    "Casa":["Alquiler","Bazar","Baño","Cocina","Electrodomésticos","Ferretería","Garrafa","Gastos Lujan","Luz","Streaming","Vivero","Otros"],
+    "Supermercado":["Almacen","Bebidas/Agua bidones","Carnicería","Comida TRABAJO","Fiambreria","Limpieza","Panadería","Pastas","Polleria","Verduleria","Otros"],
+    "Tarjeta de crédito":["Pago total","Gastos Tarjeta","Netflix, HBO, Paramount, Apple TV","Otros"],
+    "Auto":["Nafta","Estacionamiento","Peajes","TelePASE","Reparación","Service","Patente","VTV","Aire","Otros"],
+    "Salidas":["Restaurante","Asados","Bar","Cine","Helado","Meriendas","Recital","Stand up","Teatro","Otros"],
+    "Gastos propios":["Ropa","Celular","Educacion","Fútbol","Gimnasio","Peluqueria","Psicologo","Obra social","Spotify","Tramites personales","Zapatillas","Otros"],
+    "Tany":["Gastos Grales","Tarjeta de Crédito","FCI","Seguros","SUBE","Celular","Vacaciones","Otros"],
+    "Delivery":["Pizza","Empanadas","Hamburguesas","Helado","Rotiseria","Otros"],
+    "Salud":["Médico","Dentista","Farmacia","RPG","Otros"],
+    "Enola":["Alimento","Veterinario","Peluqueria","Ropa","Otros"],
+    "Inversiones":["Cedears","MEP","ON","Otros"],
+    "Fondo de Retiro":["Cedears"],
+    "Vacaciones Gastos":["Alemania","Bariloche","Chascomus","Italia","La Costa","San Rafael","Otros"],
+    "Regalos":["Familia","Trabajo","Otros"],
+    "Transporte":["Nafta","SUBE","Uber/Didi","Otros"],
+    "Otros":["Varios"]
+  },
+  Ingreso:{
+    "Salario":["Salario","Aguinaldo","Plus","Adelanto de sueldo","Regalo cumpleaños"],
+    "Alquiler Lujan":["Alquiler"],
+    "Tany":["Gastos Grales","Crédito","Usd Tany","Vacaciones","Otros"],
+    "Dinero extra":["AFIP","Cashback","Cuenta DNI","Devolución IVA","Mercado Libre","MODO","Regalo","Reintegro OSDE","Otros"],
+    "Crédito":["BPat","Banco","Préstamo personal","Otros"],
+    "Inversiones":["Cedears","ON","MEP","FCI Rendimiento","Otros"]
+  },
+  Inversion:{
+    "FCI":["Suscripción","Rescate capital","Rendimiento"],
+    "Bonos USD":["Compra AL30","Compra GD30","Compra GD35","Venta","Cupón","Amortización"],
+    "CEDEARs":["Compra SPY","Compra QQQ","Compra NVDA","Compra KO","Compra otro","Venta","Dividendo"],
+    "ONs Corporativas":["Compra IRCFO","Compra MGC9O","Compra TLCMO","Compra otra","Venta","Cupón"],
+    "Caución":["Colocada","Tomada"],
+    "Otros":["Varios"]
+  },
+  Tarjeta:{
+    "Supermercado":["Otros"],
+    "Tecnología":["Otros"],
+    "Ropa":["Otros"],
+    "Salud":["Otros"],
+    "Educación":["Otros"],
+    "Viajes":["Otros"],
+    "Entretenimiento":["Otros"],
+    "Streaming":["Netflix","Spotify","HBO","Disney","Apple TV","Otros"],
+    "Servicios":["Otros"],
+    "Otros":["Varios"]
+  }
+};
+
+const ICONS={"Casa":"🏠","Supermercado":"🛒","Tarjeta de crédito":"💳","Auto":"🚗","Salidas":"🍽️","Gastos propios":"👤","Tany":"👩","Salud":"❤️","Delivery":"🛵","Enola":"🐕","Inversiones":"📈","Fondo de Retiro":"🏦","Vacaciones Gastos":"✈️","Regalos":"🎁","Transporte":"🚌","Otros":"📦","Salario":"💼","Alquiler Lujan":"🏢","Crédito":"💰","Dinero extra":"✨","FCI":"📊","Bonos USD":"🇺🇸","CEDEARs":"📈","ONs Corporativas":"🏭","Caución":"🔒"};
+
+// ═══════════════════════════════════════════
+// ESTADO
+// ═══════════════════════════════════════════
+let tipo="Gasto";
+// Migrate data from older storage keys if present
+function migrateStorage(){
+  const oldKeys = ["fmovs2","fmovs","ftcs2","ftcs"];
+  const oldMovs = localStorage.getItem("fmovs2")||localStorage.getItem("fmovs")||"[]";
+  const oldTcs  = localStorage.getItem("ftcs2") ||localStorage.getItem("ftcs") ||"[]";
+  const existing = JSON.parse(localStorage.getItem("fmovs3")||"[]");
+  if(!existing.length){
+    const migrated = JSON.parse(oldMovs);
+    if(migrated.length){
+      localStorage.setItem("fmovs3", oldMovs);
+      console.log("Migrated", migrated.length, "movs from old key");
+    }
+  }
+}
+migrateStorage();
+let movs=JSON.parse(localStorage.getItem("fmovs3")||"[]");
+let tcs=JSON.parse(localStorage.getItem("ftcs3")||"[]");
+let custom=JSON.parse(localStorage.getItem("fcustom3")||'{"Gasto":{},"Ingreso":{},"Inversion":{},"Tarjeta":{}}');
+// Migración: si custom existe pero no tiene la clave Tarjeta, la agregamos
+if(!custom.Tarjeta) custom.Tarjeta={};
+let metas=JSON.parse(localStorage.getItem("fmetas")||"[]");
+let importHistory=JSON.parse(localStorage.getItem("fimphist3")||"[]");
+// Arrancar en el último mes con datos, o el mes actual si no hay datos
+function getLastMesConDatos(){
+  const saved = JSON.parse(localStorage.getItem("fmovs3")||"[]");
+  if(!saved.length) return new Date().toISOString().slice(0,7);
+  const meses = saved
+    .map(m=>String(m.fecha||"").slice(0,7))
+    .filter(m=>m.length===7)
+    .sort();
+  return meses[meses.length-1] || new Date().toISOString().slice(0,7);
+}
+let mesActual = getLastMesConDatos();
+let mesTc = new Date().toISOString().slice(0,7); // mes seleccionado en pestaña Tarjetas
+let mesInv = new Date().toISOString().slice(0,7); // mes seleccionado en pestaña Inversiones
+let searchQuery = ""; // búsqueda actual en Movimientos
+let filtro="Todos";
+let dashYear=2026;
+let chartMensual=null, chartBalance=null, chartFondo=null, chartAcum=null;
+
+const MESES=["Enero","Febrero","Marzo","Abril","Mayo","Junio","Julio","Agosto","Septiembre","Octubre","Noviembre","Diciembre"];
+function getCats(t){return Object.assign({},DEFAULT_CATS[t]||{},custom[t]||{});}
+
+// ── FORMAT ──
+function fmt(n){
+  if(n===undefined||n===null||isNaN(n))return "$0,00";
+  const abs=Math.abs(n);
+  const rounded=Math.round(abs*100)/100;
+  const sign=n<0?"-":"";
+  // Siempre 2 decimales, separador de miles punto, decimal coma (es-AR)
+  return sign+"$"+rounded.toLocaleString("es-AR",{minimumFractionDigits:2,maximumFractionDigits:2});
+}
+// fmtS = mismo formato completo para chips y listas (no abreviar K/M)
+function fmtS(n){
+  return fmt(n);
+}
+// fmtAbbr = versión abreviada solo para ejes de gráficos donde no hay espacio
+function fmtAbbr(n){
+  if(!n||isNaN(n))return "$0";
+  const abs=Math.abs(n);
+  const sign=n<0?"-":"";
+  if(abs>=1000000)return sign+"$"+(abs/1000000).toFixed(1)+"M";
+  if(abs>=1000)return sign+"$"+(abs/1000).toFixed(0)+"K";
+  return fmt(n);
+}
+function mesLbl(ym){if(!ym)return"";const[y,m]=ym.split("-");return MESES[parseInt(m)-1]+" "+y;}
+function save(){
+  localStorage.setItem("fmovs3",JSON.stringify(movs));
+  localStorage.setItem("ftcs3",JSON.stringify(tcs));
+  localStorage.setItem("fcustom3",JSON.stringify(custom));
+  localStorage.setItem("fmetas",JSON.stringify(metas));
+}
+function showToast(msg){const t=document.getElementById("toast");t.textContent=msg;t.classList.add("show");setTimeout(()=>t.classList.remove("show"),2200);}
+
+// ═══════════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════════
+function init(){
+  const hoy=new Date();
+  document.getElementById("fecha-hoy").textContent=hoy.toLocaleDateString("es-AR",{weekday:"long",day:"numeric",month:"long"});
+  const iso=hoy.toISOString().slice(0,10);
+  const ym=hoy.toISOString().slice(0,7);
+  ["inp-fecha","inv-fecha","tc-fecha"].forEach(id=>{const el=document.getElementById(id);if(el)el.value=iso;});
+  const mesInicioEl=document.getElementById("tc-mes-inicio");
+  if(mesInicioEl) mesInicioEl.value=ym;
+  const mesInicioFrecEl=document.getElementById("tc-mes-inicio-frec");
+  if(mesInicioFrecEl) mesInicioFrecEl.value=ym;
+  document.getElementById("exp-desde").value=ym;
+  document.getElementById("exp-hasta").value=ym;
+  buildCats();
+  buildTcCats();
+  buildInvCats();
+  document.getElementById("mes-label").textContent=mesLbl(mesActual);
+  renderAlertasFrecuentes();
+}
+
+// Alerta sobre gastos frecuentes que caen este mes (mostrada en Cargar)
+function renderAlertasFrecuentes(){
+  const el=document.getElementById("alertas-frecuentes");
+  if(!el) return;
+  const hoyYM=new Date().toISOString().slice(0,7);
+  const movsMes=getTcMovsEnMes(hoyYM).filter(m=>m.frecuente);
+  if(!movsMes.length){el.innerHTML="";return;}
+  const total=movsMes.reduce((s,m)=>s+m.importe,0);
+  el.innerHTML=`<div style="background:var(--warning-light);color:var(--warning);border-radius:var(--radius-sm);padding:10px 14px;margin-bottom:14px;font-size:12px">
+    <strong>🔁 Gastos frecuentes este mes:</strong> ${movsMes.length} ${movsMes.length===1?"servicio":"servicios"} por un total de <strong>${fmtS(total)}</strong>
+    <div style="font-size:11px;margin-top:4px;color:var(--muted)">${movsMes.map(m=>`${m.desc} (${fmtAbbr(m.importe)})`).join(" · ")}</div>
+  </div>`;
+}
+
+// ═══════════════════════════════════════════
+// CARGAR
+// ═══════════════════════════════════════════
+function buildCats(){
+  if(tipo==="Tarjeta"||tipo==="Inversion")return;
+  const cats=getCats(tipo);
+  // Ordeno por uso: las categorías más usadas en movimientos previos (del tipo actual) van arriba
+  const useCount={};
+  movs.forEach(m=>{
+    if(m.tipo===tipo && m.cat) useCount[m.cat]=(useCount[m.cat]||0)+1;
+  });
+  const sorted=Object.keys(cats).sort((a,b)=>(useCount[b]||0)-(useCount[a]||0));
+  document.getElementById("inp-cat").innerHTML=sorted.map(c=>{
+    const star=(useCount[c]||0)>=5?" ⭐":"";
+    return `<option value="${c}">${(ICONS[c]||"•")} ${c}${star}</option>`;
+  }).join("");
+  updateSubcats();
+}
+// Llena el select de categorías de la pestaña Tarjeta combinando defaults + personalizadas
+function buildTcCats(){
+  const cats=getCats("Tarjeta");
+  const sel=document.getElementById("tc-cat");
+  if(!sel) return;
+  const valActual=sel.value;
+  sel.innerHTML=Object.keys(cats).map(c=>`<option>${c}</option>`).join("");
+  if(valActual && cats[valActual]) sel.value=valActual;
+}
+// Llena los selects de categoría y subcategoría del formulario de Inversión
+function buildInvCats(){
+  const cats=getCats("Inversion");
+  const sel=document.getElementById("inv-cat");
+  if(!sel) return;
+  const valActual=sel.value;
+  sel.innerHTML=Object.keys(cats).map(c=>`<option>${c}</option>`).join("");
+  if(valActual && cats[valActual]) sel.value=valActual;
+  updateInvSubcats();
+}
+function updateInvSubcats(){
+  const cat=document.getElementById("inv-cat").value;
+  const subList=getCats("Inversion")[cat]||["Otros"];
+  document.getElementById("inv-subcat").innerHTML=subList.map(s=>`<option>${s}</option>`).join("");
+}
+function updateSubcats(){
+  const cat=document.getElementById("inp-cat").value;
+  document.getElementById("inp-subcat").innerHTML=(getCats(tipo)[cat]||["Otros"]).map(s=>`<option>${s}</option>`).join("");
+}
+function toggleUSD(){
+  const isUSD=document.getElementById("inp-moneda").value==="USD";
+  document.getElementById("usd-tc-group").style.display=isUSD?"block":"none";
+  document.querySelector(".amount-prefix").textContent=isUSD?"USD":"$";
+}
+function setTipo(t){
+  tipo=t;
+  ["gasto","ingreso","inversion","tarjeta"].forEach(x=>document.getElementById("btn-"+x).className="type-btn");
+  document.getElementById("btn-"+t.toLowerCase()).className="type-btn active-"+t.toLowerCase();
+  document.getElementById("campos-gi").style.display=(t==="Gasto"||t==="Ingreso")?"block":"none";
+  document.getElementById("campos-inv").style.display=t==="Inversion"?"block":"none";
+  document.getElementById("campos-tc").style.display=t==="Tarjeta"?"block":"none";
+  // El toggle de ahorro solo aparece en Gasto
+  document.getElementById("ahorro-toggle-group").style.display=(t==="Gasto")?"block":"none";
+  document.getElementById("recuperable-group").style.display=(t==="Gasto")?"block":"none";
+  if(t!=="Gasto"){
+    document.getElementById("inp-ahorro").checked=false;
+    document.getElementById("inp-usa-ahorro").checked=false;
+    document.getElementById("inp-recup").value="";
+  }
+  const labels={Gasto:"Guardar gasto",Ingreso:"Guardar ingreso",Inversion:"Guardar inversión",Tarjeta:"Guardar tarjeta"};
+  const cls={Gasto:"btn-gasto",Ingreso:"btn-ingreso",Inversion:"btn-inversion",Tarjeta:"btn-tarjeta"};
+  const btn=document.getElementById("btn-guardar");
+  btn.className="btn-primary "+cls[t];btn.textContent=labels[t];
+  if(t==="Gasto"||t==="Ingreso")buildCats();
+  if(t==="Tarjeta") buildTcCats();
+  if(t==="Inversion") buildInvCats();
+}
+function toggleFrecuente(){
+  const isFrec=document.getElementById("tc-frecuente").checked;
+  document.getElementById("tc-cuotas-row").style.display=isFrec?"none":"grid";
+  document.getElementById("tc-frec-row").style.display=isFrec?"grid":"none";
+  document.getElementById("tc-total-label").textContent=isFrec?"Monto mensual ($)":"Monto total ($)";
+  // Sincronizar el mes de inicio si se vuelve a cuotas
+  if(!isFrec){
+    const v=document.getElementById("tc-mes-inicio-frec").value;
+    if(v) document.getElementById("tc-mes-inicio").value=v;
+  } else {
+    const v=document.getElementById("tc-mes-inicio").value;
+    if(v) document.getElementById("tc-mes-inicio-frec").value=v;
+  }
+  calcCuota();
+}
+function calcCuota(){
+  const total=parseFloat(document.getElementById("tc-total").value)||0;
+  const isFrec=document.getElementById("tc-frecuente").checked;
+  const prev=document.getElementById("tc-preview");
+  const lbl=document.getElementById("tc-cuota-label")||document.querySelector("#tc-preview span:first-child");
+  if(isFrec){
+    if(total>0){
+      prev.style.display="block";
+      if(lbl) lbl.textContent="Monto mensual";
+      document.getElementById("tc-cuota-val").textContent=fmt(total);
+    } else prev.style.display="none";
+  } else {
+    const c=parseInt(document.getElementById("tc-cuotas").value)||1;
+    if(total>0&&c>0){
+      prev.style.display="block";
+      if(lbl) lbl.textContent="Valor por cuota";
+      document.getElementById("tc-cuota-val").textContent=fmt(total/c);
+    } else prev.style.display="none";
+  }
+}
+function guardar(){
+  if(tipo==="Tarjeta"){
+    const desc=document.getElementById("tc-desc").value.trim();
+    const total=parseFloat(document.getElementById("tc-total").value)||0;
+    const isFrec=document.getElementById("tc-frecuente").checked;
+    if(!desc||total<=0){showToast("Completá descripción e importe");return;}
+    let mesInicio,mesFin=null,cuotasT=1;
+    if(isFrec){
+      mesInicio=document.getElementById("tc-mes-inicio-frec").value;
+      mesFin=document.getElementById("tc-mes-fin").value||null;
+      if(!mesInicio){showToast("Indicá el mes de inicio del gasto frecuente");return;}
+      if(mesFin&&mesFin<mesInicio){showToast("El mes de fin no puede ser antes del inicio");return;}
+    } else {
+      cuotasT=parseInt(document.getElementById("tc-cuotas").value)||1;
+      mesInicio=document.getElementById("tc-mes-inicio").value;
+      if(!mesInicio){showToast("Indicá en qué mes cae la 1ª cuota");return;}
+    }
+    tcs.unshift({
+      id:Date.now(),
+      desc,
+      tarjeta:document.getElementById("tc-tarjeta").value,
+      cat:document.getElementById("tc-cat").value,
+      total,                      // si frecuente: monto mensual; si cuotas: monto total
+      cuotasTotal:cuotasT,        // 1 si frecuente
+      mesInicio,                  // "YYYY-MM"
+      mesFin,                     // null o "YYYY-MM" (solo frecuentes)
+      frecuente:isFrec,
+      cambios:[],                 // historial de aumentos: [{desde:"YYYY-MM", monto:N}]
+      fecha:document.getElementById("tc-fecha").value,
+      nota:document.getElementById("tc-nota").value.trim()
+    });
+    save();showToast("Tarjeta guardada ✓");
+    resetForm("Tarjeta");
+    return;
+  }
+  if(tipo==="Inversion"){
+    const ars=parseFloat(document.getElementById("inv-ars").value)||0;
+    const usd=parseFloat(document.getElementById("inv-usd").value)||0;
+    const ticker=document.getElementById("inv-ticker").value.trim();
+    if(ars<=0&&usd<=0){showToast("Ingresá al menos un importe");return;}
+    if(!ticker){showToast("Ingresá el ticker o fondo");return;}
+    const cat=document.getElementById("inv-cat").value;
+    const subcat=document.getElementById("inv-subcat").value;
+    movs.unshift({id:Date.now(),tipo:"Inversion",importe:ars,importeUSD:usd,
+      cat,subcat:cat+" "+subcat,ticker,fecha:document.getElementById("inv-fecha").value,
+      nota:document.getElementById("inv-nota").value.trim()});
+    save();showToast("Inversión guardada ✓");
+    resetForm("Inversion");
+    return;
+  }
+  let importe=evalImporte(document.getElementById("inp-importe").value)||0;
+  if(importe<=0){showToast("Ingresá un importe válido");return;}
+  const moneda=document.getElementById("inp-moneda").value;
+  let importeARS=importe;
+  let importeOrig=importe;
+  if(moneda==="USD"){
+    const tc=parseFloat(document.getElementById("inp-tc").value)||0;
+    if(tc<=0){showToast("Ingresá el tipo de cambio");return;}
+    importeARS=Math.round(importe*tc*100)/100;
+  }
+  movs.unshift({id:Date.now(),tipo,importe:importeARS,importeOrig:moneda==="USD"?importeOrig:null,
+    moneda,cat:document.getElementById("inp-cat").value,subcat:document.getElementById("inp-subcat").value,
+    cuenta:document.getElementById("inp-cuenta").value,fecha:document.getElementById("inp-fecha").value,
+    nota:document.getElementById("inp-nota").value.trim(),
+    esAhorro: tipo==="Gasto" && document.getElementById("inp-ahorro").checked,
+    usaAhorro: tipo==="Gasto" && document.getElementById("inp-usa-ahorro").checked,
+    recuperable: tipo==="Gasto" ? (parseFloat(document.getElementById("inp-recup").value)||0) : 0});
+  save();
+  let msg="Ingreso guardado ✓";
+  if(tipo==="Gasto"){
+    if(document.getElementById("inp-ahorro").checked) msg="Ahorro guardado ✓";
+    else if(document.getElementById("inp-usa-ahorro").checked) msg="Retiro de ahorros guardado ✓";
+    else msg="Gasto guardado ✓";
+  }
+  showToast(msg);
+  resetForm(tipo);
+}
+
+// Resetea el formulario al estado inicial para cargar otro movimiento
+function resetForm(t){
+  const hoy=new Date();
+  const iso=hoy.toISOString().slice(0,10);
+  const ym=hoy.toISOString().slice(0,7);
+  if(t==="Gasto"||t==="Ingreso"){
+    document.getElementById("inp-importe").value="";
+    document.getElementById("inp-nota").value="";
+    document.getElementById("inp-tc").value="";
+    document.getElementById("inp-moneda").value="ARS";
+    document.getElementById("inp-ahorro").checked=false;
+    document.getElementById("inp-usa-ahorro").checked=false;
+    document.getElementById("inp-recup").value="";
+    document.getElementById("usd-tc-group").style.display="none";
+    document.querySelector(".amount-prefix").textContent="$";
+    document.getElementById("inp-fecha").value=iso;
+    // Volver categoría/subcategoría al primer valor
+    const catSel=document.getElementById("inp-cat");
+    if(catSel.options.length) catSel.selectedIndex=0;
+    updateSubcats();
+    // Foco en el importe para cargar el siguiente
+    document.getElementById("inp-importe").focus();
+  } else if(t==="Inversion"){
+    ["inv-ars","inv-usd","inv-ticker","inv-nota"].forEach(id=>document.getElementById(id).value="");
+    document.getElementById("inv-fecha").value=iso;
+    document.getElementById("inv-ticker").focus();
+  } else if(t==="Tarjeta"){
+    ["tc-desc","tc-total","tc-cuotas","tc-nota","tc-mes-fin"].forEach(id=>document.getElementById(id).value="");
+    document.getElementById("tc-frecuente").checked=false;
+    document.getElementById("tc-preview").style.display="none";
+    document.getElementById("tc-fecha").value=iso;
+    document.getElementById("tc-mes-inicio").value=ym;
+    document.getElementById("tc-mes-inicio-frec").value=ym;
+    // Volver a vista de cuotas (no frecuente)
+    document.getElementById("tc-cuotas-row").style.display="grid";
+    document.getElementById("tc-frec-row").style.display="none";
+    document.getElementById("tc-total-label").textContent="Monto total ($)";
+    document.getElementById("tc-desc").focus();
+  }
+}
+
+// ═══════════════════════════════════════════
+// MOVIMIENTOS
+// ═══════════════════════════════════════════
+function showPage(id,btn){
+  document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));
+  document.querySelectorAll(".nav-btn").forEach(b=>b.classList.remove("active"));
+  document.getElementById("page-"+id).classList.add("active");
+  btn.classList.add("active");
+  if(id==="mov"){document.getElementById("mes-label").textContent=mesLbl(mesActual);renderMovs();}
+  if(id==="dash")renderDash();
+  if(id==="tc")renderTarjetas();
+  if(id==="inv")renderInv();
+  if(id==="ahorro")renderAhorro();
+  if(id==="import")renderImportHistory();
+  if(id==="config"){renderExportStats();renderCatManager();renderPresupManager();}
+}
+function cambiarMes(d){const[y,m]=mesActual.split("-").map(Number);mesActual=new Date(y,m-1+d,1).toISOString().slice(0,7);document.getElementById("mes-label").textContent=mesLbl(mesActual);renderMovs();}
+function setFiltro(f,el){filtro=f;document.querySelectorAll(".filter-chip").forEach(c=>c.classList.remove("active"));el.classList.add("active");renderMovs();}
+function onSearchMovs(){
+  searchQuery=(document.getElementById("mov-search").value||"").trim().toLowerCase();
+  renderMovs();
+}
+// Aplica el filtro de búsqueda a un movimiento (busca en nota, cat, subcat, ticker, desc)
+function matchSearch(m){
+  if(!searchQuery) return true;
+  const fields=[m.nota, m.cat, m.subcat, m.ticker, m.desc, m.tarjeta].filter(Boolean).join(" ").toLowerCase();
+  return fields.includes(searchQuery);
+}
+function getMesMov(ym){
+  return movs.filter(m=>{
+    if(!m.fecha) return false;
+    // Normalizar: "2026-04-28T07:40:07.322" → "2026-04"
+    return String(m.fecha).slice(0,7)===ym;
+  });
+}
+
+function renderMovs(){
+  const mesMovs=getMesMov(mesActual);
+  const mesTcs=getTcMovsEnMes(mesActual);
+  // Las tarjetas NO afectan el saldo: solo se muestran como informativas
+  const ing=mesMovs.filter(m=>m.tipo==="Ingreso").reduce((s,m)=>s+m.importe,0);
+  // Separar gastos: normales, ahorros (depósitos al fondo), retiros del fondo
+  const gastosArr=mesMovs.filter(m=>m.tipo==="Gasto" && !m.esAhorro && !m.usaAhorro);
+  const ahorrosArr=mesMovs.filter(m=>m.tipo==="Gasto" && m.esAhorro);
+  const retirosArr=mesMovs.filter(m=>m.tipo==="Gasto" && m.usaAhorro);
+  const gas=gastosArr.reduce((s,m)=>s+m.importe,0);
+  const aho=ahorrosArr.reduce((s,m)=>s+m.importe,0);
+  const retirado=retirosArr.reduce((s,m)=>s+m.importe,0);
+  // Balance del mes: ingresos - gastos - ahorros (las tarjetas y los retiros NO cuentan
+  // porque la plata de los retiros ya fue contabilizada cuando se ahorró)
+  const balMes=Math.round((ing-gas-aho)*100)/100;
+  const arrastre=getArrastre(mesActual);
+  const saldoFinal=Math.round((arrastre+balMes)*100)/100;
+
+  // ── CHIPS ADAPTADOS AL FILTRO ──
+  const arrastreEl=document.getElementById("mov-arrastre");
+  if(filtro==="Tarjeta"){
+    // Vista específica de tarjetas: total mes, cantidad, pendiente de cuotas
+    const totalTc=mesTcs.reduce((s,m)=>s+m.importe,0);
+    const cantTc=mesTcs.length;
+    // Pendiente: cuotas no terminadas al día de hoy
+    const hoyYM=new Date().toISOString().slice(0,7);
+    const pendiente=tcs.filter(t=>!t.frecuente && t.mesInicio && addMonths(t.mesInicio,t.cuotasTotal-1)>=hoyYM)
+      .reduce((acc,tc)=>{
+        const nActual=getCuotaEnMes(tc,hoyYM)||1;
+        const restantes=tc.cuotasTotal-nActual+1;
+        return acc+(tc.total/tc.cuotasTotal)*Math.max(0,restantes);
+      },0);
+    document.getElementById("mov-summary").innerHTML=`
+      <div class="chip"><div class="chip-label">Total tarjetas</div><div class="chip-val warn">${fmtS(totalTc)}</div></div>
+      <div class="chip"><div class="chip-label">Gastos</div><div class="chip-val warn">${cantTc}</div></div>
+      <div class="chip"><div class="chip-label">Pendiente</div><div class="chip-val negative">${fmtS(pendiente)}</div></div>`;
+    // Línea informativa específica de tarjetas
+    const nFrec=mesTcs.filter(m=>m.frecuente).length;
+    const nCuotas=mesTcs.length-nFrec;
+    if(mesTcs.length){
+      arrastreEl.innerHTML=`💳 ${nCuotas} ${nCuotas===1?"cuota":"cuotas"} · 🔁 ${nFrec} ${nFrec===1?"frecuente":"frecuentes"} · No impacta el saldo final`;
+      arrastreEl.style.display="block";
+    } else {
+      arrastreEl.innerHTML=`Sin movimientos de tarjeta en ${mesLbl(mesActual)}`;
+      arrastreEl.style.display="block";
+    }
+  } else {
+    // Vista normal: ingresos / gastos / saldo final con arrastre
+    document.getElementById("mov-summary").innerHTML=`
+      <div class="chip"><div class="chip-label">Ingresos</div><div class="chip-val positive">${fmtS(ing)}</div></div>
+      <div class="chip"><div class="chip-label">Gastos</div><div class="chip-val negative">${fmtS(gas)}</div></div>
+      <div class="chip"><div class="chip-label">Saldo final</div><div class="chip-val ${saldoFinal>=0?"positive":"negative"}">${fmtS(saldoFinal)}</div></div>`;
+    // Línea de arrastre / balance / ahorros (como antes)
+    const partes=[];
+    if(arrastre!==0){
+      const c=arrastre>=0?"var(--success)":"var(--danger)";
+      partes.push(`Arrastre: <strong style="color:${c}">${fmtS(arrastre)}</strong>`);
+    }
+    if(balMes!==0){
+      const c=balMes>=0?"var(--success)":"var(--danger)";
+      partes.push(`Balance del mes: <strong style="color:${c}">${fmtS(balMes)}</strong>`);
+    }
+    if(aho>0){
+      partes.push(`🏦 Ahorrado: <strong style="color:var(--save)">${fmtS(aho)}</strong>`);
+    }
+    if(retirado>0){
+      partes.push(`💸 De ahorros: <strong style="color:var(--save)">${fmtS(retirado)}</strong>`);
+    }
+    // Total a recuperar (gastos compartidos)
+    const recup=mesMovs.filter(m=>m.tipo==="Gasto"&&!m.esAhorro&&m.recuperable>0).reduce((s,m)=>s+m.recuperable,0);
+    if(recup>0){
+      partes.push(`🔁 A recuperar: <strong style="color:var(--accent)">${fmtS(recup)}</strong>`);
+    }
+    if(partes.length){
+      arrastreEl.innerHTML=partes.join(" · ");
+      arrastreEl.style.display="block";
+    } else {
+      arrastreEl.style.display="none";
+    }
+  }
+
+  // ── RESUMEN DE PRESUPUESTOS (solo cuando filtro = Gasto) ──
+  const presupEl=document.getElementById("mov-presup-resumen");
+  const presupCats=Object.keys(presupuestos);
+  if(filtro==="Gasto" && presupCats.length){
+    // Calcular gasto del mes seleccionado por categoría con presupuesto
+    const gastoCat={};
+    mesMovs.forEach(m=>{
+      if(m.tipo!=="Gasto"||m.esAhorro) return;
+      gastoCat[m.cat]=(gastoCat[m.cat]||0)+m.importe;
+    });
+    let html=`<div style="background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-sm);padding:10px 12px">
+      <div style="font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px">📊 Presupuestos del mes</div>`;
+    presupCats.sort().forEach(cat=>{
+      const tope=presupuestos[cat];
+      const gastado=gastoCat[cat]||0;
+      const pct=Math.min(100, Math.round(gastado/tope*100));
+      let color="var(--success)";
+      if(pct>=100) color="var(--danger)";
+      else if(pct>=80) color="var(--warning)";
+      html+=`<div style="margin-bottom:6px">
+        <div style="display:flex;justify-content:space-between;font-size:11px;margin-bottom:2px">
+          <span>${ICONS[cat]||"•"} ${cat}</span>
+          <span style="color:${color};font-weight:600">${pct}%</span>
+        </div>
+        <div style="background:var(--bg);height:5px;border-radius:3px;overflow:hidden">
+          <div style="height:100%;width:${pct}%;background:${color}"></div>
+        </div>
+      </div>`;
+    });
+    html+=`</div>`;
+    presupEl.innerHTML=html;
+    presupEl.style.display="block";
+  } else {
+    presupEl.style.display="none";
+  }
+
+  // Combinar y filtrar (las inversiones NO se muestran acá: tienen su propia pestaña)
+  const movsSinInv=mesMovs.filter(m=>m.tipo!=="Inversion");
+  const todos=[...movsSinInv,...mesTcs].sort((a,b)=>(b.fecha||"").localeCompare(a.fecha||""));
+  let show;
+  if(filtro==="Todos") show=todos;
+  else if(filtro==="Tarjeta") show=mesTcs;
+  else show=movsSinInv.filter(m=>m.tipo===filtro);
+  // Aplicar búsqueda
+  if(searchQuery) show=show.filter(matchSearch);
+  const list=document.getElementById("tx-list");
+  if(!show.length){
+    if(searchQuery) list.innerHTML=`<div class="empty"><div class="empty-icon">🔍</div>Sin resultados para "${searchQuery}"</div>`;
+    else list.innerHTML=`<div class="empty"><div class="empty-icon">📭</div>Sin movimientos este mes</div>`;
+    return;
+  }
+  list.innerHTML=show.map(m=>{
+    const isInv=m.tipo==="Inversion";
+    const isTc=m._isTc;
+    const isAhorro=m.esAhorro===true;
+    const isRetiro=m.usaAhorro===true;
+    let amtClass=(isAhorro||isRetiro)?"save":isInv?"inversion":isTc?"tarjeta":m.tipo.toLowerCase();
+    let amt;
+    if(isInv&&m.importeUSD>0) amt=`USD ${(Math.round(m.importeUSD*100)/100).toFixed(2)}`;
+    else if(m.moneda==="USD"&&m.importeOrig) amt=`USD ${(Math.round(m.importeOrig*100)/100).toFixed(2)} = ${fmtS(m.importe)}`;
+    else amt=`${isTc||m.tipo==="Gasto"?"-":"+"}${fmtS(m.importe)}`;
+    let cat,sub;
+    if(isTc){
+      cat=m.desc;
+      if(m.frecuente){
+        sub=`${m.subcat} · 🔁 Mensual fijo · ${(m.fecha||"").split("-").reverse().join("/")}`;
+      } else {
+        sub=`${m.subcat} · Cuota ${m.nCuota}/${m.cuotasTotal} · ${fmtS(m.importeTotal)} total`;
+      }
+    } else if(isInv){
+      cat=`${m.cat}<span class="inv-badge">${m.ticker}</span>`;
+      sub=`${m.subcat} · ${m.ticker}`;
+    } else {
+      let badge="";
+      if(isAhorro) badge=` <span style="font-size:9px;background:var(--save-light);color:var(--save);padding:1px 6px;border-radius:8px;font-weight:500">AHORRO</span>`;
+      else if(isRetiro) badge=` <span style="font-size:9px;background:var(--save-light);color:var(--save);padding:1px 6px;border-radius:8px;font-weight:500">DE AHORROS</span>`;
+      cat=`${m.cat}${badge}`;
+      if(m.recuperable>0) cat+=` <span style="font-size:9px;background:var(--accent-light);color:var(--accent);padding:1px 6px;border-radius:8px;font-weight:500">🔁 ${fmtAbbr(m.recuperable)}</span>`;
+      sub=`${m.subcat||""} · ${(m.fecha||"").split("-").reverse().join("/")}`;
+    }
+    const icon=isTc?"💳":isAhorro?"🏦":isRetiro?"💸":(ICONS[m.cat]||"•");
+    const iconClass=isTc?"tarjeta":isInv?"inversion":(isAhorro||isRetiro)?"save":m.tipo.toLowerCase();
+    // Botones: tarjetas pueden eliminarse (borra la tarjeta entera). Otros tipos: editar + eliminar
+    let actions;
+    if(isTc){
+      actions=`<div class="tx-actions"><button class="tx-edit" onclick="openEditTcModal(${m.id})" title="Editar tarjeta">✎</button><button class="tx-del" onclick="confirmarBorrarTc(${m.id})" title="Eliminar tarjeta">×</button></div>`;
+    } else {
+      actions=`<div class="tx-actions"><button class="tx-edit" onclick="openEditModal(${m.id})" title="Editar">✎</button><button class="tx-del" onclick="borrarMov(${m.id},this)" title="Eliminar (tocá dos veces)">×</button></div>`;
+    }
+    return `<div class="tx-item">
+      <div class="tx-icon ${iconClass}">${icon}</div>
+      <div class="tx-info">
+        <div class="tx-cat">${cat}</div>
+        <div class="tx-sub">${sub}${!isTc&&m.nota?" · "+m.nota.slice(0,18):""}</div>
+      </div>
+      <div class="tx-amount ${amtClass}">${amt}</div>
+      ${actions}
+    </div>`;
+  }).join("");
+}
+function borrarMov(id, btn){
+  // Confirmación con doble toque para evitar borrados accidentales
+  if(btn && btn.dataset.confirm!=="1"){
+    btn.dataset.confirm="1";
+    btn.style.color="var(--danger)";
+    btn.style.fontWeight="bold";
+    btn.textContent="?";
+    setTimeout(()=>{
+      if(btn){btn.dataset.confirm="0";btn.style.color="";btn.style.fontWeight="";btn.textContent="×";}
+    },2500);
+    return;
+  }
+  movs=movs.filter(m=>m.id!==id);
+  save();
+  renderMovs();
+}
+function confirmarBorrarTc(id){
+  const t=tcs.find(x=>x.id===id);
+  if(!t) return;
+  if(confirm(`¿Eliminar "${t.desc}" (${t.cuotasTotal} cuotas, ${fmt(t.total)})?`)){
+    tcs=tcs.filter(x=>x.id!==id);
+    save();
+    showToast("Tarjeta eliminada");
+    renderMovs();
+    if(document.getElementById("page-tc")&&document.getElementById("page-tc").classList.contains("active")) renderTarjetas();
+  }
+}
+
+// Calcula el balance acumulado de TODOS los meses estrictamente anteriores al mes ymActual.
+// Las tarjetas NO se incluyen porque no afectan el saldo (se pagan al cargar el resumen).
+function getArrastre(ymActual){
+  let acum=0;
+  movs.forEach(m=>{
+    const ym=String(m.fecha||"").slice(0,7);
+    if(!ym||ym>=ymActual) return;
+    if(m.tipo==="Ingreso") acum+=m.importe;
+    else if(m.tipo==="Gasto" && !m.usaAhorro) acum-=m.importe;
+    // Los retiros de ahorros no afectan el arrastre porque la plata ya salió
+    // del flujo cuando se ahorró originalmente
+  });
+  return Math.round(acum*100)/100;
+}
+
+// ═══════════════════════════════════════════
+// EDITAR MOVIMIENTO
+// ═══════════════════════════════════════════
+let editingId=null;
+
+function openEditModal(id){
+  const m=movs.find(x=>x.id===id);
+  if(!m) return;
+  editingId=id;
+  document.getElementById("edit-form-content").innerHTML=renderEditForm(m);
+  document.getElementById("modal-edit").classList.add("open");
+  // Restaurar handler de guardar para movimientos (puede haber sido cambiado por openEditTcModal)
+  const btnGuardar=document.querySelector("#modal-edit .btn-primary");
+  if(btnGuardar) btnGuardar.setAttribute("onclick","guardarEdit()");
+  // Llenar selectores de categoría si es Gasto/Ingreso
+  if(m.tipo==="Gasto"||m.tipo==="Ingreso"){
+    populateEditCatSelect(m.tipo,m.cat,m.subcat);
+  }
+}
+function closeEditModal(){
+  document.getElementById("modal-edit").classList.remove("open");
+  editingId=null;
+}
+function renderEditForm(m){
+  if(m.tipo==="Gasto"||m.tipo==="Ingreso"){
+    return `
+      <div style="display:inline-block;font-size:10px;font-weight:600;padding:3px 9px;border-radius:10px;background:${m.tipo==="Gasto"?"var(--danger-light)":"var(--success-light)"};color:${m.tipo==="Gasto"?"var(--danger)":"var(--success)"};margin-bottom:10px">${m.tipo.toUpperCase()}</div>
+      <div class="form-group"><label class="form-label">Importe (ARS)</label>
+        <div class="amount-wrap"><span class="amount-prefix">$</span>
+          <input type="number" id="edit-importe" class="form-input amount-input" value="${m.importe||0}" inputmode="decimal" step="any">
+        </div>
+      </div>
+      <div class="form-group"><label class="form-label">Categoría</label>
+        <select id="edit-cat" class="form-select" onchange="updateEditSubcats()"></select>
+      </div>
+      <div class="form-group"><label class="form-label">Subcategoría</label>
+        <select id="edit-subcat" class="form-select"></select>
+      </div>
+      <div class="form-group"><label class="form-label">Fecha</label>
+        <input type="date" id="edit-fecha" class="form-input" value="${(m.fecha||'').slice(0,10)}">
+      </div>
+      <div class="form-group"><label class="form-label">Nota</label>
+        <textarea id="edit-nota" class="form-textarea">${(m.nota||'').replace(/</g,'&lt;')}</textarea>
+      </div>
+      ${m.tipo==="Gasto"?`
+      <div class="form-group">
+        <label style="display:flex;align-items:center;gap:10px;font-size:13px;cursor:pointer;padding:10px 12px;background:var(--save-light);border-radius:var(--radius-sm);margin-bottom:6px">
+          <input type="checkbox" id="edit-ahorro" ${m.esAhorro?"checked":""} style="width:18px;height:18px;cursor:pointer;accent-color:var(--save)" onchange="onEditAhorroToggle()">
+          <span style="color:var(--save);font-weight:500">🏦 Es un ahorro (suma al fondo)</span>
+        </label>
+        <label style="display:flex;align-items:center;gap:10px;font-size:13px;cursor:pointer;padding:10px 12px;background:var(--save-light);border-radius:var(--radius-sm)">
+          <input type="checkbox" id="edit-usa-ahorro" ${m.usaAhorro?"checked":""} style="width:18px;height:18px;cursor:pointer;accent-color:var(--save)" onchange="onEditUsaAhorroToggle()">
+          <span style="color:var(--save);font-weight:500">💸 Sale de mis ahorros (resta del fondo)</span>
+        </label>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Monto recuperable (opcional)</label>
+        <div class="amount-wrap"><span class="amount-prefix">$</span>
+          <input type="number" id="edit-recup" class="form-input amount-input" value="${m.recuperable||0}" inputmode="decimal" step="any">
+        </div>
+      </div>`:""}
+    `;
+  }
+  if(m.tipo==="Inversion"){
+    return `
+      <div style="display:inline-block;font-size:10px;font-weight:600;padding:3px 9px;border-radius:10px;background:var(--invest-light);color:var(--invest);margin-bottom:10px">INVERSIÓN · ${m.subcat||''}</div>
+      <div class="form-group"><label class="form-label">Ticker / Fondo</label>
+        <input type="text" id="edit-ticker" class="form-input" value="${(m.ticker||'').replace(/"/g,'&quot;')}">
+      </div>
+      <div class="two-col">
+        <div class="form-group"><label class="form-label">Importe ARS</label>
+          <div class="amount-wrap"><span class="amount-prefix">$</span>
+            <input type="number" id="edit-ars" class="form-input" style="padding-left:26px" value="${m.importe||0}" inputmode="decimal" step="any">
+          </div>
+        </div>
+        <div class="form-group"><label class="form-label">Importe USD</label>
+          <div class="amount-wrap"><span class="amount-prefix" style="font-size:11px;left:8px">USD</span>
+            <input type="number" id="edit-usd" class="form-input" style="padding-left:40px" value="${m.importeUSD||0}" inputmode="decimal" step="any">
+          </div>
+        </div>
+      </div>
+      <div class="form-group"><label class="form-label">Fecha</label>
+        <input type="date" id="edit-fecha" class="form-input" value="${(m.fecha||'').slice(0,10)}">
+      </div>
+      <div class="form-group"><label class="form-label">Nota</label>
+        <textarea id="edit-nota" class="form-textarea">${(m.nota||'').replace(/</g,'&lt;')}</textarea>
+      </div>
+    `;
+  }
+  return `<p style="color:var(--muted)">Tipo de movimiento no editable.</p>`;
+}
+function populateEditCatSelect(tipoMov,currentCat,currentSubcat){
+  const cats=getCats(tipoMov);
+  const keys=Object.keys(cats);
+  let opts=keys.map(c=>`<option value="${c}" ${c===currentCat?"selected":""}>${(ICONS[c]||"•")} ${c}</option>`);
+  // Si la categoría actual no está en las opciones (ej: vino del Excel con otro nombre), agregarla
+  if(currentCat && !cats[currentCat]){
+    opts.unshift(`<option value="${currentCat}" selected>${currentCat}</option>`);
+  }
+  document.getElementById("edit-cat").innerHTML=opts.join("");
+  // Subcategorías
+  const subList=cats[currentCat]||[];
+  let subOpts=subList.map(s=>`<option ${s===currentSubcat?"selected":""}>${s}</option>`);
+  if(currentSubcat && !subList.includes(currentSubcat)){
+    subOpts.unshift(`<option selected>${currentSubcat}</option>`);
+  }
+  if(!subOpts.length) subOpts.push("<option>Otros</option>");
+  document.getElementById("edit-subcat").innerHTML=subOpts.join("");
+}
+function updateEditSubcats(){
+  const m=movs.find(x=>x.id===editingId);
+  if(!m) return;
+  const cat=document.getElementById("edit-cat").value;
+  const cats=getCats(m.tipo);
+  const subList=cats[cat]||["Otros"];
+  document.getElementById("edit-subcat").innerHTML=subList.map(s=>`<option>${s}</option>`).join("");
+}
+function guardarEdit(){
+  const m=movs.find(x=>x.id===editingId);
+  if(!m){closeEditModal();return;}
+  if(m.tipo==="Gasto"||m.tipo==="Ingreso"){
+    const imp=parseFloat(document.getElementById("edit-importe").value)||0;
+    if(imp<=0){showToast("Ingresá un importe válido");return;}
+    m.importe=Math.round(imp*100)/100;
+    m.cat=document.getElementById("edit-cat").value;
+    m.subcat=document.getElementById("edit-subcat").value;
+    m.fecha=document.getElementById("edit-fecha").value;
+    m.nota=document.getElementById("edit-nota").value.trim();
+    if(m.tipo==="Gasto"){
+      m.esAhorro=document.getElementById("edit-ahorro").checked;
+      m.usaAhorro=document.getElementById("edit-usa-ahorro").checked;
+      // No pueden ser ambos
+      if(m.esAhorro && m.usaAhorro) m.usaAhorro=false;
+      m.recuperable=parseFloat(document.getElementById("edit-recup").value)||0;
+    }
+  } else if(m.tipo==="Inversion"){
+    const ars=parseFloat(document.getElementById("edit-ars").value)||0;
+    const usd=parseFloat(document.getElementById("edit-usd").value)||0;
+    if(ars<=0&&usd<=0){showToast("Ingresá al menos un importe");return;}
+    m.ticker=document.getElementById("edit-ticker").value.trim();
+    m.importe=Math.round(ars*100)/100;
+    m.importeUSD=Math.round(usd*100)/100;
+    m.fecha=document.getElementById("edit-fecha").value;
+    m.nota=document.getElementById("edit-nota").value.trim();
+  }
+  save();
+  closeEditModal();
+  showToast("Movimiento actualizado ✓");
+  renderMovs();
+}
+
+// ═══════════════════════════════════════════
+// HELPERS DE CUOTAS / TARJETAS
+// ═══════════════════════════════════════════
+// Suma `n` meses a un "YYYY-MM" y devuelve el "YYYY-MM" resultante
+function addMonths(ym, n){
+  if(!ym || ym.length<7) return "";
+  const [y,m] = ym.split("-").map(Number);
+  const d = new Date(y, m-1+n, 1);
+  return d.toISOString().slice(0,7);
+}
+// Devuelve el número de cuota (1..N) que cae en el mes ym, o 0 si está fuera de rango.
+// Para gastos frecuentes: devuelve el número de mes desde el inicio (1, 2, 3...).
+function getCuotaEnMes(tc, ym){
+  if(!tc.mesInicio || !ym) return 0;
+  const [iY,iM] = tc.mesInicio.split("-").map(Number);
+  const [tY,tM] = ym.split("-").map(Number);
+  const diff = (tY-iY)*12 + (tM-iM);
+  if(diff<0) return 0;
+  if(tc.frecuente){
+    // Frecuente: respetar mesFin si está definido
+    if(tc.mesFin && ym>tc.mesFin) return 0;
+    return diff+1;
+  }
+  if(diff>=tc.cuotasTotal) return 0;
+  return diff+1;
+}
+
+// Devuelve el monto vigente para un gasto en un mes dado.
+// Para cuotas: total/cuotasTotal (siempre la misma).
+// Para frecuentes: aplica el último cambio cuya fecha "desde" sea <= ym, o usa total si no hay cambios.
+function getMontoEnMes(tc, ym){
+  if(tc.frecuente){
+    let monto=tc.total; // monto base
+    if(Array.isArray(tc.cambios)){
+      // Buscar el cambio aplicable más reciente
+      const aplicables=tc.cambios.filter(c=>c.desde<=ym).sort((a,b)=>a.desde.localeCompare(b.desde));
+      if(aplicables.length) monto=aplicables[aplicables.length-1].monto;
+    }
+    return Math.round(monto*100)/100;
+  }
+  return Math.round((tc.total/tc.cuotasTotal)*100)/100;
+}
+
+// Devuelve los "movimientos virtuales" de cuotas / frecuentes que caen en el mes ym
+function getTcMovsEnMes(ym){
+  return tcs.map(t=>{
+    const n = getCuotaEnMes(t, ym);
+    if(!n) return null;
+    const importeMes=getMontoEnMes(t, ym);
+    return {
+      _isTc: true,
+      id: t.id,
+      tipo: "Tarjeta",
+      desc: t.desc,
+      tarjeta: t.tarjeta,
+      cat: t.cat,
+      subcat: t.tarjeta,
+      importe: importeMes,
+      importeTotal: t.frecuente?null:t.total,
+      cuotasTotal: t.cuotasTotal,
+      nCuota: n,
+      frecuente: !!t.frecuente,
+      fecha: ym+"-15",
+      nota: t.nota||""
+    };
+  }).filter(Boolean);
+}
+
+// ═══════════════════════════════════════════
+// TARJETAS
+// ═══════════════════════════════════════════
+function cambiarMesTc(delta){
+  const [y,m]=mesTc.split("-").map(Number);
+  const d=new Date(y,m-1+delta,1);
+  mesTc=d.toISOString().slice(0,7);
+  renderTarjetas();
+}
+
+function renderTarjetas(){
+  const ymSel = mesTc;
+  const hoyYM = new Date().toISOString().slice(0,7);
+  document.getElementById("tc-mes-label").textContent=mesLbl(ymSel);
+
+  // Activas/Completadas se calculan respecto a HOY (no al mes seleccionado)
+  // porque indican el estado real de la tarjeta, no si tenía actividad ese mes.
+  const activas = tcs.filter(t=>{
+    if(t.frecuente){
+      return !t.mesFin || t.mesFin>=hoyYM;
+    }
+    return t.mesInicio && addMonths(t.mesInicio, t.cuotasTotal-1) >= hoyYM;
+  });
+  const completas = tcs.filter(t=>{
+    if(t.frecuente){
+      return t.mesFin && t.mesFin<hoyYM;
+    }
+    return !t.mesInicio || addMonths(t.mesInicio, t.cuotasTotal-1) < hoyYM;
+  });
+
+  // ── BALANCE DEL MES SELECCIONADO ──
+  const movsMes = getTcMovsEnMes(ymSel);
+  const totalMes = movsMes.reduce((s,m)=>s+m.importe,0);
+  const cantidadMes = movsMes.length; // contador de gastos del mes
+  // Subtotales por tarjeta (Visa, Master, etc.)
+  const porTarjeta = {};
+  movsMes.forEach(m=>{
+    porTarjeta[m.tarjeta] = (porTarjeta[m.tarjeta]||0) + m.importe;
+  });
+  // Saldo pendiente (cuotas no terminadas, calculado al día de hoy)
+  const saldoTotal = activas.filter(t=>!t.frecuente).reduce((acc,tc)=>{
+    const nActual = getCuotaEnMes(tc, hoyYM)||1;
+    const restantes = tc.cuotasTotal - nActual + 1;
+    return acc + (tc.total/tc.cuotasTotal)*Math.max(0,restantes);
+  },0);
+
+  document.getElementById("tc-summary").innerHTML=`
+    <div class="chip"><div class="chip-label">Total mes</div><div class="chip-val negative">${fmtS(totalMes)}</div></div>
+    <div class="chip"><div class="chip-label">Gastos</div><div class="chip-val warn">${cantidadMes}</div></div>
+    <div class="chip"><div class="chip-label">Pendiente cuotas</div><div class="chip-val negative">${fmtS(saldoTotal)}</div></div>`;
+
+  // Card Balance del mes con desglose por tarjeta
+  const balanceEl=document.getElementById("tc-balance");
+  if(balanceEl){
+    const esMesActual = ymSel===hoyYM;
+    let html=`<div style="font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px">${esMesActual?"A pagar este mes":"Total "+mesLbl(ymSel)}</div>
+      <div style="font-size:24px;font-weight:600;color:var(--warning);margin-bottom:6px">${fmtS(totalMes)}</div>
+      <div style="font-size:12px;color:var(--muted);margin-bottom:14px">${cantidadMes} ${cantidadMes===1?"gasto":"gastos"} en este mes</div>`;
+    const tarjEntries=Object.entries(porTarjeta).sort((a,b)=>b[1]-a[1]);
+    if(tarjEntries.length){
+      html+=`<div style="font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px">Por tarjeta</div>`;
+      const maxV=tarjEntries[0][1];
+      html+=tarjEntries.map(([tarj,val])=>`
+        <div class="bar-row" style="margin-bottom:6px">
+          <div class="bar-label">💳 ${tarj}</div>
+          <div class="bar-track"><div class="bar-fill" style="width:${Math.round(val/maxV*100)}%;background:var(--warning)"></div></div>
+          <div class="bar-val">${fmtS(val)}</div>
+        </div>`).join("");
+    } else {
+      html+=`<p style="font-size:13px;color:var(--muted);text-align:center;padding:8px 0">Sin gastos en ${mesLbl(ymSel)}</p>`;
+    }
+    // Lista detallada de gastos del mes
+    if(movsMes.length){
+      html+=`<div style="font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin:14px 0 6px">Detalle</div>
+        <div style="font-size:12px">`;
+      movsMes.sort((a,b)=>b.importe-a.importe).forEach(m=>{
+        const tag=m.frecuente?"🔁":`${m.nCuota}/${m.cuotasTotal}`;
+        html+=`<div style="display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px solid var(--border)">
+          <span><span style="color:var(--muted);font-size:10px">${tag}</span> ${m.desc}</span>
+          <strong>${fmtS(m.importe)}</strong>
+        </div>`;
+      });
+      html+=`</div>`;
+    }
+    // Proyección próximos 3 meses (siempre desde ymSel hacia adelante)
+    const proyMeses=[1,2,3].map(i=>{
+      const ym=addMonths(ymSel,i);
+      const total=getTcMovsEnMes(ym).reduce((s,m)=>s+m.importe,0);
+      return {ym,total};
+    });
+    if(proyMeses.some(p=>p.total>0)){
+      html+=`<div style="font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin:14px 0 6px">Próximos meses</div>
+        <div style="display:flex;gap:8px">
+          ${proyMeses.map(p=>`
+            <div style="flex:1;text-align:center;background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:8px">
+              <div style="font-size:10px;color:var(--muted)">${mesLbl(p.ym).slice(0,3)}</div>
+              <div style="font-size:13px;font-weight:600;color:var(--warning);margin-top:2px">${fmtS(p.total)}</div>
+            </div>`).join("")}
+        </div>`;
+    }
+    balanceEl.innerHTML=html;
+  }
+
+  // ── ACTIVAS ──
+  const actEl=document.getElementById("tc-activas");
+  if(!activas.length){actEl.innerHTML=`<div class="empty"><div class="empty-icon">✓</div>Sin cuotas activas</div>`;}
+  else actEl.innerHTML=activas.map(t=>{
+    if(t.frecuente){
+      // Card para gasto frecuente
+      const montoActual=getMontoEnMes(t,hoyYM);
+      const mesesActivos=getCuotaEnMes(t,hoyYM)||0;
+      const totalPagado=calcTotalFrecuente(t,t.mesInicio,hoyYM);
+      const finTxt=t.mesFin?`Hasta ${mesLbl(t.mesFin)}`:"Sin fecha de fin";
+      // Próximos 6 meses
+      const proyeccion=[];
+      for(let i=0;i<6;i++){
+        const ym=addMonths(hoyYM,i);
+        if(getCuotaEnMes(t,ym)>0){
+          proyeccion.push({ym, monto: getMontoEnMes(t,ym), esActual: i===0});
+        }
+      }
+      return `<div class="tc-card">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:8px">
+          <div style="flex:1;min-width:0">
+            <div style="font-size:14px;font-weight:600">${t.desc} <span style="font-size:11px">🔁</span></div>
+            <div style="font-size:11px;color:var(--muted)">${t.tarjeta} · ${t.cat} · Desde ${mesLbl(t.mesInicio)}</div>
+          </div>
+          <span class="tc-badge" style="background:var(--warning-light);color:var(--warning)">FRECUENTE</span>
+        </div>
+        <div style="display:flex;justify-content:space-between;font-size:13px"><span style="color:var(--muted)">Monto actual</span><strong>${fmt(montoActual)}</strong></div>
+        <div style="display:flex;justify-content:space-between;font-size:13px;margin-top:3px"><span style="color:var(--muted)">Meses activos</span><strong>${mesesActivos}</strong></div>
+        <div style="display:flex;justify-content:space-between;font-size:13px;margin-top:3px"><span style="color:var(--muted)">Total pagado</span><strong>${fmt(totalPagado)}</strong></div>
+        <div style="display:flex;justify-content:space-between;font-size:13px;margin-top:3px"><span style="color:var(--muted)">Vigencia</span><strong>${finTxt}</strong></div>
+        ${Array.isArray(t.cambios)&&t.cambios.length?`
+          <div style="margin-top:10px;font-size:11px;color:var(--muted)">
+            <strong style="text-transform:uppercase;letter-spacing:.5px">Aumentos</strong>
+            ${t.cambios.sort((a,b)=>a.desde.localeCompare(b.desde)).map(c=>`
+              <div style="margin-top:3px">${mesLbl(c.desde)}: ${fmt(c.monto)}</div>
+            `).join("")}
+          </div>`:""}
+        ${proyeccion.length>1?`
+        <div style="margin-top:12px">
+          <div style="font-size:11px;color:var(--muted);margin-bottom:6px;text-transform:uppercase;letter-spacing:.5px">Próximos meses</div>
+          <div style="display:flex;gap:6px;overflow-x:auto;scrollbar-width:none">
+            ${proyeccion.map(p=>`
+              <div style="flex-shrink:0;text-align:center;background:${p.esActual?"var(--warning-light)":"var(--bg)"};border:1px solid ${p.esActual?"var(--warning)":"var(--border)"};border-radius:8px;padding:6px 10px">
+                <div style="font-size:10px;color:var(--muted)">${mesLbl(p.ym).slice(0,3)}</div>
+                <div style="font-size:11px;font-weight:600;color:${p.esActual?"var(--warning)":"var(--text)"};margin-top:2px">${fmtS(p.monto)}</div>
+              </div>`).join("")}
+          </div>
+        </div>`:""}
+        <div style="display:flex;gap:6px;margin-top:10px">
+          <button class="btn-sm" style="flex:1" onclick="openEditTcModal(${t.id})">✎ Editar / Aumento</button>
+          <button class="btn-sm" style="color:var(--danger);flex:1" onclick="borrarTc(${t.id})">Eliminar</button>
+        </div>
+      </div>`;
+    }
+    // Card para cuotas
+    const vc=Math.round(t.total/t.cuotasTotal*100)/100;
+    const nActual=getCuotaEnMes(t,hoyYM)||1;
+    const restantes=t.cuotasTotal-nActual+1;
+    const pct=Math.round((nActual-1)/t.cuotasTotal*100);
+    const mesUltima=addMonths(t.mesInicio,t.cuotasTotal-1);
+    const proyeccion=[];
+    for(let i=0;i<6;i++){
+      const ym=addMonths(hoyYM,i);
+      const nc=getCuotaEnMes(t,ym);
+      if(nc>0) proyeccion.push({ym,nc});
+    }
+    return `<div class="tc-card">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:8px">
+        <div style="flex:1;min-width:0">
+          <div style="font-size:14px;font-weight:600">${t.desc}</div>
+          <div style="font-size:11px;color:var(--muted)">${t.tarjeta} · ${t.cat}${t.fecha?" · "+t.fecha.split("-").reverse().join("/"):""}</div>
+        </div>
+        <span class="tc-badge">Cuota ${nActual}/${t.cuotasTotal}</span>
+      </div>
+      <div style="display:flex;justify-content:space-between;font-size:13px"><span style="color:var(--muted)">Por cuota</span><strong>${fmt(vc)}</strong></div>
+      <div style="display:flex;justify-content:space-between;font-size:13px;margin-top:3px"><span style="color:var(--muted)">Total gasto</span><strong>${fmt(t.total)}</strong></div>
+      <div style="display:flex;justify-content:space-between;font-size:13px;margin-top:3px"><span style="color:var(--muted)">Saldo pendiente</span><strong style="color:var(--danger)">${fmt(vc*restantes)}</strong></div>
+      <div style="display:flex;justify-content:space-between;font-size:13px;margin-top:3px"><span style="color:var(--muted)">Última cuota</span><strong>${mesLbl(mesUltima)}</strong></div>
+      <div class="tc-progress" style="margin-top:10px"><div class="tc-progress-fill" style="width:${pct}%"></div></div>
+      <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--muted);margin-top:4px"><span>${nActual-1} pagadas</span><span>${restantes} restantes</span></div>
+      ${proyeccion.length>1?`
+      <div style="margin-top:12px">
+        <div style="font-size:11px;color:var(--muted);margin-bottom:6px;text-transform:uppercase;letter-spacing:.5px">Próximas cuotas</div>
+        <div style="display:flex;gap:6px;overflow-x:auto;scrollbar-width:none">
+          ${proyeccion.map(p=>`
+            <div style="flex-shrink:0;text-align:center;background:${p.nc===nActual?"var(--warning-light)":"var(--bg)"};border:1px solid ${p.nc===nActual?"var(--warning)":"var(--border)"};border-radius:8px;padding:6px 10px">
+              <div style="font-size:10px;color:var(--muted)">${mesLbl(p.ym).slice(0,3)}</div>
+              <div style="font-size:12px;font-weight:600;color:${p.nc===nActual?"var(--warning)":"var(--text)"}">${p.nc}</div>
+              <div style="font-size:10px;color:var(--muted)">${fmtS(vc)}</div>
+            </div>`).join("")}
+        </div>
+      </div>`:""}
+      <div style="display:flex;gap:6px;margin-top:10px">
+        <button class="btn-sm" style="flex:1" onclick="openEditTcModal(${t.id})">✎ Editar</button>
+        <button class="btn-sm" style="color:var(--danger);flex:1" onclick="borrarTc(${t.id})">Eliminar</button>
+      </div>
+    </div>`;
+  }).join("");
+
+  // ── COMPLETAS (con botón editar) ──
+  const doneEl=document.getElementById("tc-completas");
+  if(!completas.length){doneEl.innerHTML=`<p style="font-size:13px;color:var(--muted)">Sin historial aún</p>`;return;}
+  doneEl.innerHTML=completas.map(t=>{
+    const subInfo=t.frecuente
+      ? `${t.tarjeta} · 🔁 Mensual · ${mesLbl(t.mesInicio)}–${t.mesFin?mesLbl(t.mesFin):""}`
+      : `${t.tarjeta} · ${t.cuotasTotal} cuotas · ${fmt(t.total)}`;
+    return `<div class="tc-card" style="opacity:.75">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <div><div style="font-size:14px;font-weight:600">${t.desc}</div>
+          <div style="font-size:11px;color:var(--muted)">${subInfo}</div>
+        </div>
+        <span class="tc-badge" style="background:var(--success-light);color:var(--success)">✓</span>
+      </div>
+      <div style="display:flex;gap:6px;margin-top:8px">
+        <button class="btn-sm" style="flex:1" onclick="openEditTcModal(${t.id})">✎ Editar</button>
+        <button class="btn-sm" style="color:var(--danger);flex:1" onclick="borrarTc(${t.id})">Eliminar</button>
+      </div>
+    </div>`;
+  }).join("");
+}
+
+// Calcula el total pagado de un gasto frecuente desde mesDesde hasta mesHasta (inclusive).
+function calcTotalFrecuente(tc, mesDesde, mesHasta){
+  if(!tc.frecuente||!mesDesde||!mesHasta) return 0;
+  let total=0;
+  let cur=mesDesde;
+  let i=0;
+  while(cur<=mesHasta && i<600){
+    if(getCuotaEnMes(tc,cur)>0) total+=getMontoEnMes(tc,cur);
+    cur=addMonths(cur,1);
+    i++;
+  }
+  return Math.round(total*100)/100;
+}
+
+function borrarTc(id){
+  const t=tcs.find(x=>x.id===id);
+  if(!t) return;
+  if(confirm(`¿Eliminar "${t.desc}"?`)){
+    tcs=tcs.filter(x=>x.id!==id);
+    save();
+    renderTarjetas();
+  }
+}
+
+// ═══════════════════════════════════════════
+// INVERSIONES (pestaña dedicada)
+// ═══════════════════════════════════════════
+function cambiarMesInv(delta){
+  const [y,m]=mesInv.split("-").map(Number);
+  mesInv=new Date(y,m-1+delta,1).toISOString().slice(0,7);
+  renderInv();
+}
+
+// Helper: detecta si una operación de inversión es SALIDA (resta del total invertido)
+// Salidas: Rescate, Venta, Amortización, Cupón, Dividendo, Rendimiento, Tomada
+// Entradas: Compra, Suscripción, Colocada (las que DEFAULT son sumas)
+function isInvSalida(m){
+  const txt=(m.subcat||"").toLowerCase()+" "+(m.cat||"").toLowerCase();
+  return /rescate|venta|amortizaci|cup[oó]n|dividendo|rendimiento|tomada/.test(txt);
+}
+// Devuelve el signo (1 o -1) según si suma o resta del portfolio
+function invSigno(m){
+  return isInvSalida(m) ? -1 : 1;
+}
+// Suma neta de inversiones aplicando signos
+function sumInvNeto(arr){
+  return arr.reduce((s,m)=>s+(m.importe||0)*invSigno(m),0);
+}
+function sumInvNetoUSD(arr){
+  return arr.reduce((s,m)=>s+(m.importeUSD||0)*invSigno(m),0);
+}
+
+function renderInv(){
+  const ymSel=mesInv;
+  document.getElementById("inv-mes-label").textContent=mesLbl(ymSel);
+
+  // Movimientos de inversión del mes seleccionado
+  const invsMes=movs.filter(m=>{
+    if(m.tipo!=="Inversion") return false;
+    return String(m.fecha||"").slice(0,7)===ymSel;
+  }).sort((a,b)=>(b.fecha||"").localeCompare(a.fecha||""));
+
+  // Totales del mes (NETO: compras suman, rescates/ventas restan)
+  const totalARS=sumInvNeto(invsMes);
+  const totalUSD=sumInvNetoUSD(invsMes);
+  const cantMes=invsMes.length;
+  // Separamos entradas y salidas para mostrar contexto
+  const entradas=invsMes.filter(m=>!isInvSalida(m));
+  const salidas=invsMes.filter(m=>isInvSalida(m));
+  const totalEntradas=entradas.reduce((s,m)=>s+(m.importe||0),0);
+  const totalSalidas=salidas.reduce((s,m)=>s+(m.importe||0),0);
+  // Tipos activos en el mes (categorías distintas)
+  const tiposMes=new Set(invsMes.map(m=>m.cat));
+
+  // ── CHIPS ──
+  const colorNeto=totalARS>=0?"inversion":"negative";
+  document.getElementById("inv-summary").innerHTML=`
+    <div class="chip"><div class="chip-label">Neto ARS</div><div class="chip-val ${colorNeto}">${fmtS(totalARS)}</div></div>
+    <div class="chip"><div class="chip-label">Neto USD</div><div class="chip-val ${colorNeto}">${totalUSD!==0?"USD "+totalUSD.toFixed(2):"—"}</div></div>
+    <div class="chip"><div class="chip-label">Movimientos</div><div class="chip-val">${cantMes}</div></div>`;
+
+  // ── BALANCE DEL MES (desglose por categoría y por ticker) ──
+  const balanceEl=document.getElementById("inv-balance");
+  if(!cantMes){
+    balanceEl.innerHTML=`<p style="font-size:13px;color:var(--muted);text-align:center;padding:14px 0">Sin movimientos en ${mesLbl(ymSel)}</p>`;
+  } else {
+    const lblNeto=totalARS>=0?"Aporte neto":"Retiro neto";
+    let html=`<div style="font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px">${lblNeto} en ${mesLbl(ymSel)}</div>
+      <div style="font-size:24px;font-weight:600;color:var(--${colorNeto==='inversion'?'invest':'danger'});margin-bottom:6px">${fmtS(totalARS)}</div>
+      <div style="font-size:12px;color:var(--muted);margin-bottom:14px">
+        ${cantMes} ${cantMes===1?"movimiento":"movimientos"} · ${tiposMes.size} ${tiposMes.size===1?"tipo":"tipos"}
+        ${totalEntradas>0?` · 📥 Entradas: <strong style="color:var(--invest)">${fmtS(totalEntradas)}</strong>`:""}
+        ${totalSalidas>0?` · 📤 Salidas: <strong style="color:var(--danger)">${fmtS(totalSalidas)}</strong>`:""}
+      </div>`;
+
+    // Desglose por categoría (NETO: aplica signo)
+    const porCat={};
+    invsMes.forEach(m=>{
+      porCat[m.cat]=(porCat[m.cat]||0)+(m.importe||0)*invSigno(m);
+    });
+    const catEntries=Object.entries(porCat).filter(([_,v])=>v!==0).sort((a,b)=>Math.abs(b[1])-Math.abs(a[1]));
+    if(catEntries.length){
+      html+=`<div style="font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px">Por categoría (neto)</div>`;
+      const maxV=Math.max(...catEntries.map(([_,v])=>Math.abs(v)));
+      html+=catEntries.map(([cat,val])=>{
+        const c=val>=0?"var(--invest)":"var(--danger)";
+        return `<div class="bar-row" style="margin-bottom:6px">
+          <div class="bar-label">◈ ${cat}</div>
+          <div class="bar-track"><div class="bar-fill" style="width:${Math.round(Math.abs(val)/maxV*100)}%;background:${c}"></div></div>
+          <div class="bar-val" style="color:${c}">${fmtS(val)}</div>
+        </div>`;
+      }).join("");
+    }
+
+    // Desglose por ticker (NETO)
+    const porTicker={};
+    invsMes.forEach(m=>{
+      const t=m.ticker||"Sin ticker";
+      porTicker[t]=(porTicker[t]||0)+(m.importe||0)*invSigno(m);
+    });
+    const tickerEntries=Object.entries(porTicker).filter(([_,v])=>v!==0).sort((a,b)=>Math.abs(b[1])-Math.abs(a[1]));
+    if(tickerEntries.length>1){
+      html+=`<div style="font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin:14px 0 6px">Por ticker (neto)</div>`;
+      const maxV=Math.max(...tickerEntries.map(([_,v])=>Math.abs(v)));
+      html+=tickerEntries.map(([ticker,val])=>{
+        const c=val>=0?"var(--invest)":"var(--danger)";
+        return `<div class="bar-row" style="margin-bottom:6px">
+          <div class="bar-label">${ticker}</div>
+          <div class="bar-track"><div class="bar-fill" style="width:${Math.round(Math.abs(val)/maxV*100)}%;background:${c}"></div></div>
+          <div class="bar-val" style="color:${c}">${fmtS(val)}</div>
+        </div>`;
+      }).join("");
+    }
+    balanceEl.innerHTML=html;
+  }
+
+  // ── LISTA DE MOVIMIENTOS DEL MES (con editar/eliminar) ──
+  const movsEl=document.getElementById("inv-movs");
+  if(!cantMes){
+    movsEl.innerHTML=`<div class="empty"><div class="empty-icon">📭</div>Sin movimientos este mes</div>`;
+  } else {
+    movsEl.innerHTML=invsMes.map(m=>{
+      const salida=isInvSalida(m);
+      const sign=salida?"-":"+";
+      let amt;
+      if(m.importeUSD>0) amt=`${sign}USD ${(Math.round(m.importeUSD*100)/100).toFixed(2)}`;
+      else amt=`${sign}${fmtS(m.importe||0)}`;
+      const sub=`${m.subcat||m.cat} · ${(m.fecha||"").split("-").reverse().join("/")}`;
+      const badge=salida
+        ?`<span style="font-size:9px;background:var(--danger-light);color:var(--danger);padding:1px 6px;border-radius:8px;font-weight:500;margin-left:4px">📤 SALIDA</span>`
+        :`<span style="font-size:9px;background:var(--invest-light);color:var(--invest);padding:1px 6px;border-radius:8px;font-weight:500;margin-left:4px">📥 ENTRADA</span>`;
+      const amtColor=salida?"var(--danger)":"var(--invest)";
+      return `<div class="tx-item">
+        <div class="tx-icon ${salida?'gasto':'inversion'}">${salida?"📤":"◈"}</div>
+        <div class="tx-info">
+          <div class="tx-cat">${m.cat}<span class="inv-badge">${m.ticker||"?"}</span>${badge}</div>
+          <div class="tx-sub">${sub}${m.nota?" · "+m.nota.slice(0,18):""}</div>
+        </div>
+        <div class="tx-amount" style="color:${amtColor}">${amt}</div>
+        <div class="tx-actions">
+          <button class="tx-edit" onclick="openEditModal(${m.id})" title="Editar">✎</button>
+          <button class="tx-del" onclick="borrarMovInv(${m.id},this)" title="Eliminar (tocá dos veces)">×</button>
+        </div>
+      </div>`;
+    }).join("");
+  }
+
+  // ── CARTERA ACUMULADA (todas las inversiones, agrupadas por ticker — NETO) ──
+  const carteraEl=document.getElementById("inv-cartera");
+  const allInv=movs.filter(m=>m.tipo==="Inversion");
+  if(!allInv.length){
+    carteraEl.innerHTML=`<p style="font-size:13px;color:var(--muted);text-align:center;padding:8px 0">Sin inversiones cargadas todavía</p>`;
+  } else {
+    const cartera={};
+    allInv.forEach(m=>{
+      const t=m.ticker||"Sin ticker";
+      const sg=invSigno(m);
+      if(!cartera[t]) cartera[t]={ticker:t, ars:0, usd:0, cat:m.cat, count:0};
+      cartera[t].ars+=(m.importe||0)*sg;
+      cartera[t].usd+=(m.importeUSD||0)*sg;
+      cartera[t].count++;
+    });
+    const items=Object.values(cartera).sort((a,b)=>Math.abs(b.ars)-Math.abs(a.ars));
+    let html=`<div style="font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px">${items.length} ${items.length===1?"posición":"posiciones"} · saldo neto</div>`;
+    html+=items.map(p=>{
+      const arsColor=p.ars>=0?"var(--invest)":"var(--danger)";
+      return `<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--border)">
+        <div style="flex:1;min-width:0">
+          <div style="font-size:13px;font-weight:600">${p.ticker}</div>
+          <div style="font-size:11px;color:var(--muted)">${p.cat} · ${p.count} ${p.count===1?"mov":"movs"}</div>
+        </div>
+        <div style="text-align:right">
+          ${p.ars!==0?`<div style="font-size:13px;font-weight:600;color:${arsColor}">${fmtS(p.ars)}</div>`:""}
+          ${p.usd!==0?`<div style="font-size:11px;color:var(--muted)">USD ${p.usd.toFixed(2)}</div>`:""}
+        </div>
+      </div>`;
+    }).join("");
+    carteraEl.innerHTML=html;
+  }
+
+  // ── HISTÓRICO TOTAL ──
+  renderInvHistorico();
+}
+
+// Renderiza el card de histórico total: KPIs, gráfico mensual y top tickers
+function renderInvHistorico(){
+  const allInv=movs.filter(m=>m.tipo==="Inversion");
+  const kpisEl=document.getElementById("inv-historico-kpis");
+  const canvas=document.getElementById("chart-inv-historico");
+  const topEl=document.getElementById("inv-top-tickers");
+
+  if(!allInv.length){
+    kpisEl.innerHTML=`<div class="chip" style="flex:1"><div class="chip-label" style="text-align:center">Sin inversiones cargadas</div></div>`;
+    if(canvas){
+      const ctx=canvas.getContext("2d");
+      canvas.width=canvas.offsetWidth||320;canvas.height=180;
+      ctx.clearRect(0,0,canvas.width,canvas.height);
+    }
+    topEl.innerHTML="";
+    return;
+  }
+
+  // KPIs totales acumulados (NETO: entradas - salidas)
+  const totalARS=sumInvNeto(allInv);
+  const totalUSD=sumInvNetoUSD(allInv);
+  const totalEntradasARS=allInv.filter(m=>!isInvSalida(m)).reduce((s,m)=>s+(m.importe||0),0);
+  const totalSalidasARS=allInv.filter(m=>isInvSalida(m)).reduce((s,m)=>s+(m.importe||0),0);
+  const colorNeto=totalARS>=0?"inversion":"negative";
+  kpisEl.innerHTML=`
+    <div class="chip"><div class="chip-label">Saldo neto</div><div class="chip-val ${colorNeto}">${fmtS(totalARS)}</div></div>
+    <div class="chip"><div class="chip-label">Aportado</div><div class="chip-val inversion">${fmtS(totalEntradasARS)}</div></div>
+    <div class="chip"><div class="chip-label">Retirado</div><div class="chip-val negative">${fmtS(totalSalidasARS)}</div></div>`;
+
+  // Agrupado por mes (acumulado NETO mes a mes)
+  const porMes={};
+  allInv.forEach(m=>{
+    const ym=String(m.fecha||"").slice(0,7);
+    if(!ym||ym.length!==7) return;
+    porMes[ym]=(porMes[ym]||0)+(m.importe||0)*invSigno(m);
+  });
+  const mesesOrdenados=Object.keys(porMes).sort();
+  if(mesesOrdenados.length){
+    const labels=mesesOrdenados.map(ym=>{
+      const [y,m]=ym.split("-");
+      return m+"/"+y.slice(2);
+    });
+    // Acumulado mes a mes (curva del portfolio neto)
+    let acum=0;
+    const values=mesesOrdenados.map(ym=>{
+      acum+=porMes[ym];
+      return Math.round(acum*100)/100;
+    });
+    drawAreaChart("chart-inv-historico", labels, values, "#7d4ec7");
+  }
+
+  // Top 5 tickers por monto NETO (saldo actual del portfolio)
+  const porTicker={};
+  allInv.forEach(m=>{
+    const t=m.ticker||"Sin ticker";
+    const sg=invSigno(m);
+    if(!porTicker[t]) porTicker[t]={ars:0,usd:0,count:0,cat:m.cat};
+    porTicker[t].ars+=(m.importe||0)*sg;
+    porTicker[t].usd+=(m.importeUSD||0)*sg;
+    porTicker[t].count++;
+  });
+  const topItems=Object.entries(porTicker)
+    .map(([ticker,d])=>({ticker,...d}))
+    .filter(x=>Math.abs(x.ars)>0)
+    .sort((a,b)=>Math.abs(b.ars)-Math.abs(a.ars))
+    .slice(0,5);
+  if(topItems.length){
+    const maxV=Math.max(...topItems.map(t=>Math.abs(t.ars)));
+    let html=`<div style="font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px">Top tickers (saldo neto)</div>`;
+    html+=topItems.map(p=>{
+      const c=p.ars>=0?"var(--invest)":"var(--danger)";
+      return `<div class="bar-row" style="margin-bottom:6px">
+        <div class="bar-label">${p.ticker}</div>
+        <div class="bar-track"><div class="bar-fill" style="width:${Math.round(Math.abs(p.ars)/maxV*100)}%;background:${c}"></div></div>
+        <div class="bar-val" style="color:${c}">${fmtAbbr(p.ars)}</div>
+      </div>`;
+    }).join("");
+    topEl.innerHTML=html;
+  } else {
+    topEl.innerHTML="";
+  }
+}
+
+function borrarMovInv(id,btn){
+  if(btn && btn.dataset.confirm!=="1"){
+    btn.dataset.confirm="1";
+    btn.style.color="var(--danger)";
+    btn.style.fontWeight="bold";
+    btn.textContent="?";
+    setTimeout(()=>{
+      if(btn){btn.dataset.confirm="0";btn.style.color="";btn.style.fontWeight="";btn.textContent="×";}
+    },2500);
+    return;
+  }
+  movs=movs.filter(m=>m.id!==id);
+  save();
+  renderInv();
+}
+
+// ═══════════════════════════════════════════
+// EDITAR TARJETA
+// ═══════════════════════════════════════════
+let editingTcId=null;
+
+function openEditTcModal(id){
+  const t=tcs.find(x=>x.id===id);
+  if(!t) return;
+  editingTcId=id;
+  document.getElementById("edit-form-content").innerHTML=renderEditTcForm(t);
+  document.getElementById("modal-edit").classList.add("open");
+  // Reemplazo el handler del botón de guardar
+  const btnGuardar=document.querySelector("#modal-edit .btn-primary");
+  if(btnGuardar) btnGuardar.setAttribute("onclick","guardarEditTc()");
+}
+
+function renderEditTcForm(t){
+  const hoyYM=new Date().toISOString().slice(0,7);
+  if(t.frecuente){
+    const montoActual=getMontoEnMes(t,hoyYM);
+    const cambios=Array.isArray(t.cambios)?t.cambios.slice().sort((a,b)=>a.desde.localeCompare(b.desde)):[];
+    return `
+      <div style="display:inline-block;font-size:10px;font-weight:600;padding:3px 9px;border-radius:10px;background:var(--warning-light);color:var(--warning);margin-bottom:10px">🔁 GASTO FRECUENTE</div>
+      <div class="form-group"><label class="form-label">Descripción</label>
+        <input type="text" id="edit-tc-desc" class="form-input" value="${(t.desc||'').replace(/"/g,'&quot;')}">
+      </div>
+      <div class="two-col">
+        <div class="form-group"><label class="form-label">Tarjeta</label>
+          <input type="text" id="edit-tc-tarj" class="form-input" value="${t.tarjeta||''}">
+        </div>
+        <div class="form-group"><label class="form-label">Categoría</label>
+          <input type="text" id="edit-tc-cat" class="form-input" value="${t.cat||''}">
+        </div>
+      </div>
+      <div class="two-col">
+        <div class="form-group"><label class="form-label">Mes de inicio</label>
+          <input type="month" id="edit-tc-inicio" class="form-input" value="${t.mesInicio||''}">
+        </div>
+        <div class="form-group"><label class="form-label">Mes de fin (opcional)</label>
+          <input type="month" id="edit-tc-fin" class="form-input" value="${t.mesFin||''}">
+        </div>
+      </div>
+      <div style="background:var(--bg);border-radius:var(--radius-sm);padding:12px;margin-bottom:12px">
+        <div style="font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px">Monto vigente este mes</div>
+        <div style="font-size:18px;font-weight:600;color:var(--warning)">${fmt(montoActual)}</div>
+      </div>
+      <div style="background:var(--warning-light);border-radius:var(--radius-sm);padding:12px;margin-bottom:12px">
+        <div style="font-size:13px;font-weight:600;margin-bottom:8px">📈 Registrar aumento de precio</div>
+        <p style="font-size:11px;color:var(--muted);margin-bottom:8px">El nuevo monto se aplicará desde el mes elegido en adelante. Los meses anteriores conservan el monto que ya tenían.</p>
+        <div class="two-col">
+          <div class="form-group"><label class="form-label">Desde el mes</label>
+            <input type="month" id="edit-tc-aum-mes" class="form-input" value="${hoyYM}">
+          </div>
+          <div class="form-group"><label class="form-label">Nuevo monto</label>
+            <div class="amount-wrap"><span class="amount-prefix">$</span>
+              <input type="number" id="edit-tc-aum-monto" class="form-input amount-input" placeholder="${fmt(montoActual)}" inputmode="decimal" step="any">
+            </div>
+          </div>
+        </div>
+      </div>
+      ${cambios.length?`
+        <div style="font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px">Historial de aumentos</div>
+        <div style="background:var(--bg);border-radius:var(--radius-sm);padding:8px 12px;margin-bottom:12px">
+          ${cambios.map((c,i)=>`
+            <div style="display:flex;justify-content:space-between;align-items:center;font-size:13px;padding:4px 0;${i<cambios.length-1?'border-bottom:1px solid var(--border)':''}">
+              <span>${mesLbl(c.desde)}: <strong>${fmt(c.monto)}</strong></span>
+              <button class="tx-del" style="color:var(--danger)" onclick="borrarCambio(${i})" title="Eliminar este aumento">×</button>
+            </div>
+          `).join("")}
+        </div>`:""}
+      <div class="form-group"><label class="form-label">Nota</label>
+        <textarea id="edit-tc-nota" class="form-textarea">${(t.nota||'').replace(/</g,'&lt;')}</textarea>
+      </div>
+    `;
+  }
+  // Cuotas: edición simple
+  return `
+    <div style="display:inline-block;font-size:10px;font-weight:600;padding:3px 9px;border-radius:10px;background:var(--warning-light);color:var(--warning);margin-bottom:10px">CUOTAS · ${t.cuotasTotal}x</div>
+    <div class="form-group"><label class="form-label">Descripción</label>
+      <input type="text" id="edit-tc-desc" class="form-input" value="${(t.desc||'').replace(/"/g,'&quot;')}">
+    </div>
+    <div class="two-col">
+      <div class="form-group"><label class="form-label">Tarjeta</label>
+        <input type="text" id="edit-tc-tarj" class="form-input" value="${t.tarjeta||''}">
+      </div>
+      <div class="form-group"><label class="form-label">Categoría</label>
+        <input type="text" id="edit-tc-cat" class="form-input" value="${t.cat||''}">
+      </div>
+    </div>
+    <div class="form-group"><label class="form-label">Monto total ($)</label>
+      <div class="amount-wrap"><span class="amount-prefix">$</span>
+        <input type="number" id="edit-tc-total" class="form-input amount-input" value="${t.total||0}" inputmode="decimal" step="any">
+      </div>
+    </div>
+    <div class="two-col">
+      <div class="form-group"><label class="form-label">Cuotas totales</label>
+        <input type="number" id="edit-tc-cuotas" class="form-input" value="${t.cuotasTotal||1}" min="1">
+      </div>
+      <div class="form-group"><label class="form-label">1ª cuota en</label>
+        <input type="month" id="edit-tc-inicio" class="form-input" value="${t.mesInicio||''}">
+      </div>
+    </div>
+    <div class="form-group"><label class="form-label">Nota</label>
+      <textarea id="edit-tc-nota" class="form-textarea">${(t.nota||'').replace(/</g,'&lt;')}</textarea>
+    </div>
+  `;
+}
+
+function borrarCambio(idx){
+  const t=tcs.find(x=>x.id===editingTcId);
+  if(!t||!Array.isArray(t.cambios)) return;
+  t.cambios.splice(idx,1);
+  save();
+  // Re-renderizar el modal
+  document.getElementById("edit-form-content").innerHTML=renderEditTcForm(t);
+}
+
+function guardarEditTc(){
+  const t=tcs.find(x=>x.id===editingTcId);
+  if(!t){closeEditModal();return;}
+  const desc=document.getElementById("edit-tc-desc").value.trim();
+  if(!desc){showToast("La descripción no puede estar vacía");return;}
+  t.desc=desc;
+  t.tarjeta=document.getElementById("edit-tc-tarj").value.trim()||t.tarjeta;
+  t.cat=document.getElementById("edit-tc-cat").value.trim()||t.cat;
+  t.nota=document.getElementById("edit-tc-nota").value.trim();
+  if(t.frecuente){
+    const ini=document.getElementById("edit-tc-inicio").value;
+    const fin=document.getElementById("edit-tc-fin").value||null;
+    if(!ini){showToast("Indicá el mes de inicio");return;}
+    if(fin&&fin<ini){showToast("El mes de fin no puede ser antes del inicio");return;}
+    t.mesInicio=ini;
+    t.mesFin=fin;
+    // Procesar aumento si está cargado
+    const aumMes=document.getElementById("edit-tc-aum-mes").value;
+    const aumMonto=parseFloat(document.getElementById("edit-tc-aum-monto").value)||0;
+    if(aumMes&&aumMonto>0){
+      if(!Array.isArray(t.cambios)) t.cambios=[];
+      // Si ya hay un cambio para ese mes, lo reemplazamos
+      const existIdx=t.cambios.findIndex(c=>c.desde===aumMes);
+      if(existIdx>=0) t.cambios[existIdx].monto=Math.round(aumMonto*100)/100;
+      else t.cambios.push({desde:aumMes, monto:Math.round(aumMonto*100)/100});
+    }
+  } else {
+    const total=parseFloat(document.getElementById("edit-tc-total").value)||0;
+    const cuotas=parseInt(document.getElementById("edit-tc-cuotas").value)||1;
+    const ini=document.getElementById("edit-tc-inicio").value;
+    if(total<=0){showToast("Ingresá un monto válido");return;}
+    if(!ini){showToast("Indicá el mes de la 1ª cuota");return;}
+    t.total=Math.round(total*100)/100;
+    t.cuotasTotal=cuotas;
+    t.mesInicio=ini;
+  }
+  save();
+  closeEditModal();
+  showToast("Tarjeta actualizada ✓");
+  renderTarjetas();
+  // Restaurar handler original del botón guardar (para movimientos)
+  const btnGuardar=document.querySelector("#modal-edit .btn-primary");
+  if(btnGuardar) btnGuardar.setAttribute("onclick","guardarEdit()");
+  editingTcId=null;
+}
+
+// ═══════════════════════════════════════════
+// DASHBOARD CON CHARTS
+// ═══════════════════════════════════════════
+function renderDash(){
+  // Build year list from hist + live movs
+  const histYears = [...new Set(HIST_MONTHLY.map(d=>parseInt(d.mes.slice(0,4))))];
+  const liveYears = [...new Set(movs.map(m=>parseInt(String(m.fecha||"").slice(0,4))).filter(y=>y>2000))];
+  const years = [...new Set([...histYears,...liveYears])].sort();
+  // Default to latest year
+  if(!years.includes(dashYear)) dashYear = years[years.length-1];
+  document.getElementById("year-tabs").innerHTML=years.map(y=>
+    `<div class="year-tab${y===dashYear?" active":""}" onclick="setDashYear(${y},this)">${y}</div>`
+  ).join("");
+  renderDashYear();
+}
+function setDashYear(y,el){
+  dashYear=y;
+  document.querySelectorAll(".year-tab").forEach(t=>t.classList.remove("active"));
+  el.classList.add("active");
+  renderDashYear();
+}
+function getDashData(year){
+  // Merge: historical hardcoded data + live imported movs
+  const yrStr = String(year);
+
+  // Get imported movs for this year
+  const liveMov = movs.filter(m => String(m.fecha||"").startsWith(yrStr));
+
+  // Build monthly from live movs
+  const liveByMes = {};
+  liveMov.forEach(m=>{
+    const mes = String(m.fecha||"").slice(0,7);
+    if(!liveByMes[mes]) liveByMes[mes] = {mes, ingreso:0, gasto:0};
+    if(m.tipo==="Ingreso") liveByMes[mes].ingreso += m.importe;
+    // Los retiros de ahorros no son gasto del mes (la plata ya estaba afuera)
+    else if(m.tipo==="Gasto" && !m.usaAhorro) liveByMes[mes].gasto += m.importe;
+  });
+
+  // Merge with hist: live takes priority if it has data for that year
+  let merged;
+  if(liveMov.length > 0){
+    // Use live data
+    merged = Object.values(liveByMes).map(d=>({
+      mes:d.mes,
+      ingreso:Math.round(d.ingreso*100)/100,
+      gasto:Math.round(d.gasto*100)/100,
+      balance:Math.round((d.ingreso-d.gasto)*100)/100
+    })).sort((a,b)=>a.mes.localeCompare(b.mes));
+  } else {
+    // Fall back to historical
+    merged = HIST_MONTHLY.filter(d=>d.mes.startsWith(yrStr));
+  }
+
+  // Category breakdown from live or hist
+  let catData = {};
+  if(liveMov.length > 0){
+    liveMov.filter(m=>m.tipo==="Gasto" && !m.usaAhorro).forEach(m=>{
+      catData[m.cat] = (catData[m.cat]||0) + m.importe;
+    });
+    Object.keys(catData).forEach(k=>catData[k]=Math.round(catData[k]*100)/100);
+  } else {
+    catData = HIST_CAT_YEAR[yrStr]||{};
+  }
+
+  return {monthly: merged, cats: catData};
+}
+
+function renderDashYear(){
+  const {monthly: yearData, cats: catData} = getDashData(dashYear);
+  const totalIng=yearData.reduce((s,d)=>s+d.ingreso,0);
+  const totalGas=yearData.reduce((s,d)=>s+d.gasto,0);
+  const bal=totalIng-totalGas;
+
+  document.getElementById("dash-kpis").innerHTML=`
+    <div class="chip"><div class="chip-label">Ingresos</div><div class="chip-val positive">${fmtS(totalIng)}</div></div>
+    <div class="chip"><div class="chip-label">Gastos</div><div class="chip-val negative">${fmtS(totalGas)}</div></div>
+    <div class="chip"><div class="chip-label">Balance</div><div class="chip-val ${bal>=0?"positive":"negative"}">${fmtS(bal)}</div></div>`;
+
+  // Reset detalles al cambiar de año
+  document.getElementById("dash-detail").innerHTML="Tocá una columna para ver el detalle";
+  document.getElementById("dash-balance-detail").innerHTML="Tocá un punto para ver el balance del mes";
+
+  drawBarChart("chart-mensual", yearData.map(d=>d.mes.slice(5)), [
+    {label:"Ingresos",data:yearData.map(d=>d.ingreso),color:"#2d7a3a"},
+    {label:"Gastos",data:yearData.map(d=>d.gasto),color:"#a32d2d"}
+  ], yearData);
+  drawLineChart("chart-balance", yearData.map(d=>d.mes.slice(5)), yearData.map(d=>d.balance), yearData);
+
+  const sorted=Object.entries(catData).sort((a,b)=>b[1]-a[1]);
+  const maxVal=sorted[0]?sorted[0][1]:1;
+  // Datos del año anterior para comparativa
+  const yearPrev=String(parseInt(dashYear)-1);
+  const {cats: catDataPrev}=getDashData(yearPrev);
+  document.getElementById("dash-bars-gasto").innerHTML=sorted.length
+    ? sorted.slice(0,10).map(([cat,val])=>{
+        const valPrev=catDataPrev[cat]||0;
+        let comp="";
+        if(valPrev>0){
+          const pct=Math.round((val-valPrev)/valPrev*100);
+          if(Math.abs(pct)>=5){
+            const color=pct>0?"var(--danger)":"var(--success)";
+            const arrow=pct>0?"▲":"▼";
+            comp=`<span style="font-size:10px;color:${color};margin-left:6px">${arrow} ${Math.abs(pct)}%</span>`;
+          }
+        } else if(val>0){
+          comp=`<span style="font-size:10px;color:var(--muted);margin-left:6px">nuevo</span>`;
+        }
+        return `<div class="bar-row" style="cursor:pointer" onclick="showCatDetail('${cat.replace(/'/g,"\\'")}')">
+          <div class="bar-label">${ICONS[cat]||""} ${cat}${comp}</div>
+          <div class="bar-track"><div class="bar-fill" style="width:${Math.round(val/maxVal*100)}%;background:#a32d2d"></div></div>
+          <div class="bar-val">${fmtAbbr(val)}</div>
+        </div>`;
+      }).join("")
+    : `<p style="font-size:13px;color:var(--muted)">Sin datos para ${dashYear}</p>`;
+  document.getElementById("dash-bars-ingreso").innerHTML=`<p style="font-size:13px;color:var(--muted)">Detalle de ingresos disponible en Movimientos.</p>`;
+  renderDashCuentas();
+}
+
+// Renderiza el flujo por cuenta del año actual del dashboard
+function renderDashCuentas(){
+  const el=document.getElementById("dash-cuentas");
+  if(!el) return;
+  // Filtrar movimientos del año seleccionado en dashboard
+  const movsAnio=movs.filter(m=>{
+    if(!m.fecha) return false;
+    return String(m.fecha).slice(0,4)===String(dashYear);
+  });
+  if(!movsAnio.length){
+    el.innerHTML=`<p style="font-size:13px;color:var(--muted)">Sin datos para ${dashYear}.</p>`;
+    return;
+  }
+  // Agrupar por cuenta
+  const porCuenta={};
+  movsAnio.forEach(m=>{
+    const c=m.cuenta||"Sin cuenta";
+    if(!porCuenta[c]) porCuenta[c]={ing:0,gas:0,count:0};
+    if(m.tipo==="Ingreso") porCuenta[c].ing+=m.importe;
+    else if(m.tipo==="Gasto"&&!m.esAhorro) porCuenta[c].gas+=m.importe;
+    porCuenta[c].count++;
+  });
+  const cuentas=Object.entries(porCuenta)
+    .map(([c,d])=>({cuenta:c, ...d, balance: d.ing-d.gas}))
+    .filter(c=>c.count>0)
+    .sort((a,b)=>Math.abs(b.balance)-Math.abs(a.balance));
+  if(!cuentas.length){
+    el.innerHTML=`<p style="font-size:13px;color:var(--muted)">Sin movimientos con cuenta asignada.</p>`;
+    return;
+  }
+  el.innerHTML=cuentas.map(c=>{
+    const balColor=c.balance>=0?"var(--success)":"var(--danger)";
+    const sign=c.balance>=0?"+":"";
+    return `<div style="padding:10px 0;border-bottom:1px solid var(--border)">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px">
+        <div style="font-size:13px;font-weight:600">💳 ${c.cuenta}</div>
+        <div style="font-size:13px;font-weight:600;color:${balColor}">${sign}${fmtS(c.balance)}</div>
+      </div>
+      <div style="font-size:11px;color:var(--muted)">
+        Ingresos: <span style="color:var(--success)">${fmtAbbr(c.ing)}</span>
+        · Gastos: <span style="color:var(--danger)">${fmtAbbr(c.gas)}</span>
+        · ${c.count} movs
+      </div>
+    </div>`;
+  }).join("");
+  renderDashUSD();
+}
+
+// Renderiza el flujo USD billete del año seleccionado en el dashboard
+function renderDashUSD(){
+  const card=document.getElementById("dash-usd-card");
+  const el=document.getElementById("dash-usd");
+  if(!card||!el) return;
+  const yrStr=String(dashYear);
+  // Filtrar movs USD del año (solo cash billete, sin inversiones)
+  const movsUSD=movs.filter(m=>{
+    if(!m.fecha||!String(m.fecha).startsWith(yrStr)) return false;
+    if(m.tipo==="Inversion") return false;
+    return m.moneda==="USD" && (m.importeOrig||0)>0;
+  });
+  if(!movsUSD.length){card.style.display="none";return;}
+  card.style.display="block";
+
+  // Acumular flujos del año
+  const ing=movsUSD.filter(m=>m.tipo==="Ingreso").reduce((s,m)=>s+m.importeOrig,0);
+  const gas=movsUSD.filter(m=>m.tipo==="Gasto"&&!m.esAhorro&&!m.usaAhorro).reduce((s,m)=>s+m.importeOrig,0);
+  const aho=movsUSD.filter(m=>m.tipo==="Gasto"&&m.esAhorro).reduce((s,m)=>s+m.importeOrig,0);
+  const ret=movsUSD.filter(m=>m.tipo==="Gasto"&&m.usaAhorro).reduce((s,m)=>s+m.importeOrig,0);
+
+  // Saldo neto del año en USD billete
+  const netoYear = ing - gas + aho - ret;
+  const netoColor=netoYear>=0?"var(--success)":"var(--danger)";
+
+  let html=`<div style="background:var(--bg);border-radius:var(--radius-sm);padding:12px;margin-bottom:12px">
+    <div style="font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px">Saldo neto USD ${yrStr}</div>
+    <div style="font-size:22px;font-weight:600;color:${netoColor};margin-top:3px">${netoYear>=0?"+":""}USD ${netoYear.toFixed(2)}</div>
+    <div style="font-size:12px;color:var(--muted);margin-top:3px">${movsUSD.length} ${movsUSD.length===1?"movimiento":"movimientos"} en USD billete</div>
+  </div>`;
+
+  const items=[
+    {label:"📥 Ingresos", val:ing, color:"var(--success)", sign:"+"},
+    {label:"📤 Gastos", val:gas, color:"var(--danger)", sign:"-"},
+    {label:"🏦 Ahorrado al fondo USD", val:aho, color:"var(--save)", sign:"+"},
+    {label:"💸 Retirado del fondo USD", val:ret, color:"var(--save)", sign:"-"}
+  ].filter(x=>x.val>0);
+
+  if(items.length){
+    items.forEach(it=>{
+      html+=`<div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--border);font-size:13px">
+        <span>${it.label}</span>
+        <strong style="color:${it.color}">${it.sign}USD ${it.val.toFixed(2)}</strong>
+      </div>`;
+    });
+  }
+  el.innerHTML=html;
+}
+
+// Detalle de categoría desde el dashboard (al tocar una barra)
+function showCatDetail(cat){
+  const movsCat=movs.filter(m=>{
+    if(m.tipo!=="Gasto"||m.esAhorro) return false;
+    if(m.cat!==cat) return false;
+    return String(m.fecha||"").slice(0,4)===String(dashYear);
+  }).sort((a,b)=>(b.fecha||"").localeCompare(a.fecha||""));
+  const total=movsCat.reduce((s,m)=>s+m.importe,0);
+  // Si no hay movimientos reales, mostrar info del histórico
+  document.getElementById("cat-detail-title").textContent=`${ICONS[cat]||"•"} ${cat} · ${dashYear}`;
+  let html=`<div style="background:var(--bg);border-radius:var(--radius-sm);padding:12px;margin-bottom:12px">
+    <div style="font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px">Total ${dashYear}</div>
+    <div style="font-size:22px;font-weight:600;color:var(--danger);margin-top:3px">${fmtS(total||(HIST_CAT_YEAR[String(dashYear)]||{})[cat]||0)}</div>
+    <div style="font-size:12px;color:var(--muted);margin-top:3px">${movsCat.length} ${movsCat.length===1?"movimiento":"movimientos"}${total===0?" (datos del histórico)":""}</div>
+  </div>`;
+  // Agrupado por mes
+  const porMes={};
+  movsCat.forEach(m=>{
+    const ym=String(m.fecha||"").slice(0,7);
+    porMes[ym]=(porMes[ym]||0)+m.importe;
+  });
+  const meses=Object.keys(porMes).sort();
+  if(meses.length){
+    const maxM=Math.max(...Object.values(porMes));
+    html+=`<div style="font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px">Por mes</div>`;
+    meses.forEach(ym=>{
+      const v=porMes[ym];
+      html+=`<div class="bar-row" style="margin-bottom:5px">
+        <div class="bar-label" style="font-size:12px">${mesLbl(ym)}</div>
+        <div class="bar-track"><div class="bar-fill" style="width:${Math.round(v/maxM*100)}%;background:var(--danger)"></div></div>
+        <div class="bar-val">${fmtAbbr(v)}</div>
+      </div>`;
+    });
+  }
+  // Subcategorías top
+  const porSub={};
+  movsCat.forEach(m=>{
+    const s=m.subcat||"(sin subcategoría)";
+    porSub[s]=(porSub[s]||0)+m.importe;
+  });
+  const subs=Object.entries(porSub).sort((a,b)=>b[1]-a[1]);
+  if(subs.length){
+    html+=`<div style="font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin:14px 0 6px">Subcategorías</div>`;
+    const maxS=subs[0][1];
+    subs.forEach(([s,v])=>{
+      html+=`<div class="bar-row" style="margin-bottom:5px">
+        <div class="bar-label" style="font-size:12px">${s}</div>
+        <div class="bar-track"><div class="bar-fill" style="width:${Math.round(v/maxS*100)}%;background:var(--accent)"></div></div>
+        <div class="bar-val">${fmtAbbr(v)}</div>
+      </div>`;
+    });
+  }
+  if(!movsCat.length){
+    html+=`<p style="font-size:12px;color:var(--muted);margin-top:10px">No hay movimientos cargados con esta categoría en ${dashYear}. Los datos del histórico se obtienen del Excel original.</p>`;
+  }
+  document.getElementById("cat-detail-content").innerHTML=html;
+  document.getElementById("modal-cat-detail").classList.add("open");
+}
+function closeCatDetail(){
+  document.getElementById("modal-cat-detail").classList.remove("open");
+}
+
+function drawBarChart(canvasId, labels, datasets, monthlyData){
+  const canvas=document.getElementById(canvasId);
+  const ctx=canvas.getContext("2d");
+  const W=canvas.offsetWidth||320, H=200;
+  canvas.width=W; canvas.height=H;
+  ctx.clearRect(0,0,W,H);
+  const PAD={t:10,r:10,b:30,l:50};
+  const cW=W-PAD.l-PAD.r, cH=H-PAD.t-PAD.b;
+  const n=labels.length, ds=datasets;
+  const allVals=ds.flatMap(d=>d.data);
+  const maxV=Math.max(...allVals)*1.1||1;
+  const barW=Math.max(4,(cW/n)*0.35), gap=cW/n;
+  // Grid
+  ctx.strokeStyle="#e8e5df"; ctx.lineWidth=1;
+  for(let i=0;i<=4;i++){const y=PAD.t+cH*(1-i/4);ctx.beginPath();ctx.moveTo(PAD.l,y);ctx.lineTo(W-PAD.r,y);ctx.stroke();}
+  // Y labels
+  ctx.fillStyle="#888780"; ctx.font="9px system-ui"; ctx.textAlign="right";
+  for(let i=0;i<=4;i++){const v=maxV*i/4;const y=PAD.t+cH*(1-i/4);ctx.fillText(fmtAbbr(v),PAD.l-3,y+3);}
+  // Bars
+  ds.forEach((d,di)=>{
+    ctx.fillStyle=d.color;
+    d.data.forEach((v,i)=>{
+      const x=PAD.l+i*gap+(di===0?gap*0.1:gap*0.5);
+      const bh=(v/maxV)*cH;
+      ctx.fillRect(x,PAD.t+cH-bh,barW,bh);
+    });
+  });
+  // X labels
+  ctx.fillStyle="#888780"; ctx.textAlign="center";
+  labels.forEach((l,i)=>{ctx.fillText(l,PAD.l+i*gap+gap*0.3,H-8);});
+
+  // ── Interactividad: tocar/click una zona del mes ──
+  // Guardamos las hitboxes (una por mes) que cubren todo el ancho de la columna
+  canvas._hitboxes = labels.map((l,i)=>({
+    x: PAD.l + i*gap,
+    w: gap,
+    idx: i
+  }));
+  canvas._monthlyData = monthlyData||[];
+  canvas._highlightIdx = -1;
+
+  // Resaltado de la columna seleccionada
+  function drawHighlight(){
+    if(canvas._highlightIdx<0) return;
+    const hb = canvas._hitboxes[canvas._highlightIdx];
+    if(!hb) return;
+    ctx.save();
+    ctx.fillStyle="rgba(44,95,138,0.10)";
+    ctx.fillRect(hb.x, PAD.t, hb.w, cH);
+    ctx.restore();
+  }
+  canvas._redrawHighlight = drawHighlight;
+
+  // Listener (se reasigna en cada render — limpiamos primero)
+  if(canvas._handler) canvas.removeEventListener("click", canvas._handler);
+  canvas._handler = function(ev){
+    const rect = canvas.getBoundingClientRect();
+    const scale = canvas.width / rect.width;
+    const x = (ev.clientX - rect.left) * scale;
+    const hit = canvas._hitboxes.find(h => x>=h.x && x<=h.x+h.w);
+    if(!hit) return;
+    canvas._highlightIdx = hit.idx;
+    // Re-render limpio
+    drawBarChart(canvasId, labels, datasets, monthlyData);
+    canvas._highlightIdx = hit.idx;
+    drawHighlight();
+    // Mostrar detalle
+    const d = canvas._monthlyData[hit.idx];
+    if(d){
+      const balCls = d.balance>=0?"positive":"negative";
+      const balColor = d.balance>=0?"var(--success)":"var(--danger)";
+      document.getElementById("dash-detail").innerHTML = `
+        <div style="display:flex;justify-content:space-around;align-items:center;text-align:center;flex-wrap:wrap;gap:6px">
+          <div><div style="font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px">${mesLbl(d.mes)}</div></div>
+          <div><div style="font-size:10px;color:var(--muted)">Ingresos</div><div style="font-size:13px;font-weight:600;color:var(--success)">${fmtS(d.ingreso)}</div></div>
+          <div><div style="font-size:10px;color:var(--muted)">Gastos</div><div style="font-size:13px;font-weight:600;color:var(--danger)">${fmtS(d.gasto)}</div></div>
+          <div><div style="font-size:10px;color:var(--muted)">Balance</div><div style="font-size:13px;font-weight:600;color:${balColor}">${fmtS(d.balance)}</div></div>
+        </div>`;
+    }
+  };
+  canvas.addEventListener("click", canvas._handler);
+  canvas.style.cursor = "pointer";
+}
+
+function drawLineChart(canvasId, labels, values, monthlyData){
+  const canvas=document.getElementById(canvasId);
+  const ctx=canvas.getContext("2d");
+  const W=canvas.offsetWidth||320, H=160;
+  canvas.width=W; canvas.height=H;
+  ctx.clearRect(0,0,W,H);
+  const PAD={t:10,r:10,b:28,l:50};
+  const cW=W-PAD.l-PAD.r, cH=H-PAD.t-PAD.b;
+  const maxV=Math.max(...values.map(Math.abs))*1.15||1;
+  const midY=PAD.t+cH/2;
+  // Zero line
+  ctx.strokeStyle="#e8e5df"; ctx.lineWidth=1;
+  ctx.beginPath();ctx.moveTo(PAD.l,midY);ctx.lineTo(W-PAD.r,midY);ctx.stroke();
+  // Grid
+  for(let i=0;i<=2;i++){
+    const y1=PAD.t+cH*(i/4); const y2=PAD.t+cH*(1-i/4);
+    [y1,y2].forEach(y=>{ctx.beginPath();ctx.moveTo(PAD.l,y);ctx.lineTo(W-PAD.r,y);ctx.stroke();});
+  }
+  // Y labels
+  ctx.fillStyle="#888780"; ctx.font="9px system-ui"; ctx.textAlign="right";
+  ctx.fillText(fmtAbbr(maxV/2),PAD.l-3,PAD.t+cH/4+3);
+  ctx.fillText("$0",PAD.l-3,midY+3);
+  ctx.fillText(fmtAbbr(-maxV/2),PAD.l-3,PAD.t+cH*3/4+3);
+  // Line
+  const step=cW/(values.length-1||1);
+  const toY=v=>midY-((v/maxV)*(cH/2));
+  // Fill area
+  ctx.beginPath();
+  values.forEach((v,i)=>{const x=PAD.l+i*step;if(i===0)ctx.moveTo(x,toY(v));else ctx.lineTo(x,toY(v));});
+  ctx.lineTo(PAD.l+(values.length-1)*step,midY);ctx.lineTo(PAD.l,midY);ctx.closePath();
+  ctx.fillStyle="rgba(44,95,138,0.08)";ctx.fill();
+  // Line itself
+  ctx.beginPath();
+  values.forEach((v,i)=>{const x=PAD.l+i*step;if(i===0)ctx.moveTo(x,toY(v));else ctx.lineTo(x,toY(v));});
+  ctx.strokeStyle=values[values.length-1]>=0?"#2d7a3a":"#a32d2d";
+  ctx.lineWidth=2;ctx.stroke();
+  // Dots
+  values.forEach((v,i)=>{
+    const x=PAD.l+i*step;
+    ctx.beginPath();ctx.arc(x,toY(v),3,0,Math.PI*2);
+    ctx.fillStyle=v>=0?"#2d7a3a":"#a32d2d";ctx.fill();
+  });
+  // X labels
+  ctx.fillStyle="#888780"; ctx.textAlign="center"; ctx.font="9px system-ui";
+  labels.forEach((l,i)=>{if(i%Math.ceil(labels.length/6)===0)ctx.fillText(l,PAD.l+i*step,H-6);});
+
+  // ── Interactividad: tocar un punto del gráfico ──
+  canvas._points = values.map((v,i)=>({x: PAD.l+i*step, y: toY(v), idx: i, val: v}));
+  canvas._monthlyData = monthlyData||[];
+  if(canvas._handler) canvas.removeEventListener("click", canvas._handler);
+  canvas._handler = function(ev){
+    const rect = canvas.getBoundingClientRect();
+    const scale = canvas.width / rect.width;
+    const x = (ev.clientX - rect.left) * scale;
+    // Punto más cercano horizontalmente
+    let closest = null, minDx = Infinity;
+    canvas._points.forEach(p=>{
+      const dx = Math.abs(x-p.x);
+      if(dx<minDx){minDx=dx; closest=p;}
+    });
+    if(!closest) return;
+    // Re-render limpio + resaltado
+    drawLineChart(canvasId, labels, values, monthlyData);
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(closest.x, closest.y, 6, 0, Math.PI*2);
+    ctx.fillStyle="#fff";
+    ctx.fill();
+    ctx.lineWidth=2;
+    ctx.strokeStyle=closest.val>=0?"#2d7a3a":"#a32d2d";
+    ctx.stroke();
+    ctx.restore();
+    // Detalle
+    const d = canvas._monthlyData[closest.idx];
+    if(d){
+      const color = d.balance>=0?"var(--success)":"var(--danger)";
+      document.getElementById("dash-balance-detail").innerHTML = `
+        <div style="display:flex;justify-content:space-around;align-items:center;text-align:center;flex-wrap:wrap;gap:6px">
+          <div><div style="font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px">${mesLbl(d.mes)}</div></div>
+          <div><div style="font-size:10px;color:var(--muted)">Balance</div><div style="font-size:14px;font-weight:600;color:${color}">${fmtS(d.balance)}</div></div>
+        </div>`;
+    }
+  };
+  canvas.addEventListener("click", canvas._handler);
+  canvas.style.cursor = "pointer";
+}
+
+// ═══════════════════════════════════════════
+// AHORROS
+// ═══════════════════════════════════════════
+function renderAhorro(){
+  // ── 1. MIS AHORROS ──
+  // Sumamos depósitos (esAhorro) y restamos retiros (usaAhorro), agrupados por mes
+  const depositos=movs.filter(m=>m.tipo==="Gasto"&&m.esAhorro);
+  const retiros=movs.filter(m=>m.tipo==="Gasto"&&m.usaAhorro);
+  const tieneDatosUsuario=depositos.length>0 || retiros.length>0;
+  let ahorrosArr;
+  let usingUserData=false;
+  if(tieneDatosUsuario){
+    usingUserData=true;
+    const porMes={};
+    depositos.forEach(m=>{
+      const ym=String(m.fecha||"").slice(0,7);
+      if(!ym||ym.length!==7) return;
+      porMes[ym]=(porMes[ym]||0)+m.importe;
+    });
+    retiros.forEach(m=>{
+      const ym=String(m.fecha||"").slice(0,7);
+      if(!ym||ym.length!==7) return;
+      porMes[ym]=(porMes[ym]||0)-m.importe;
+    });
+    ahorrosArr=Object.entries(porMes)
+      .sort((a,b)=>a[0].localeCompare(b[0]))
+      .map(([mes,monto])=>({mes,monto:Math.round(monto*100)/100}));
+  } else {
+    ahorrosArr=FONDO_DATA.map(d=>({mes:d.mes,monto:d.monto}));
+  }
+  // Calcular acumulado
+  let acum=0;
+  ahorrosArr.forEach(d=>{acum+=d.monto;d.acum=Math.round(acum*100)/100;});
+
+  // Actualizar título según fuente de datos
+  const ahorroTitle=document.getElementById("fondo-title");
+  if(ahorroTitle){
+    ahorroTitle.textContent=usingUserData?"Mis ahorros":"Fondo de retiro (histórico)";
+  }
+
+  const fondoAcum=ahorrosArr.length?ahorrosArr[ahorrosArr.length-1].acum:0;
+  const totalDepositado=depositos.reduce((s,m)=>s+m.importe,0);
+  const totalRetirado=retiros.reduce((s,m)=>s+m.importe,0);
+  const cantMovs=depositos.length+retiros.length;
+  document.getElementById("fondo-kpis").innerHTML=`
+    <div class="chip"><div class="chip-label">Disponible</div><div class="chip-val ${fondoAcum>=0?"save":"negative"}">${fmtS(fondoAcum)}</div></div>
+    <div class="chip"><div class="chip-label">Depositado</div><div class="chip-val positive">${fmtS(totalDepositado)}</div></div>
+    <div class="chip"><div class="chip-label">Retirado</div><div class="chip-val negative">${fmtS(totalRetirado)}</div></div>`;
+
+  // Mensaje informativo
+  const fondoMsg=document.getElementById("fondo-msg");
+  if(fondoMsg){
+    if(!ahorrosArr.length){
+      fondoMsg.style.display="block";
+      fondoMsg.innerHTML="Cargá un gasto y marcalo como <strong>🏦 Es un ahorro</strong> para verlo acá.";
+    } else if(!usingUserData){
+      fondoMsg.style.display="block";
+      fondoMsg.innerHTML="Datos del histórico importado. Marcá nuevos gastos como ahorro para empezar a alimentar esta vista.";
+    } else if(totalRetirado>0){
+      fondoMsg.style.display="block";
+      fondoMsg.innerHTML=`💸 Llevás <strong>${fmtS(totalRetirado)}</strong> retirados de tus ahorros. Saldo actual: <strong>${fmtS(fondoAcum)}</strong>.`;
+    } else {
+      fondoMsg.style.display="none";
+    }
+  }
+
+  // Chart fondo acumulado
+  const cFondo=document.getElementById("chart-fondo");
+  if(ahorrosArr.length){
+    drawAreaChart("chart-fondo",ahorrosArr.map(d=>d.mes.slice(5)),ahorrosArr.map(d=>d.acum),"#1a6b6b");
+  } else if(cFondo){
+    const ctx=cFondo.getContext("2d");
+    cFondo.width=cFondo.offsetWidth||320;cFondo.height=180;
+    ctx.clearRect(0,0,cFondo.width,cFondo.height);
+  }
+
+  // ── 2. BALANCE NETO ACUMULADO ──
+  // Combina HIST_MONTHLY (histórico) con movimientos reales del usuario.
+  // Los meses con movs reales pisan al histórico.
+  const balPorMes={};
+  HIST_MONTHLY.forEach(d=>{balPorMes[d.mes]=d.balance;});
+  // Reemplazar con datos reales si los hay
+  const realPorMes={};
+  movs.forEach(m=>{
+    const ym=String(m.fecha||"").slice(0,7);
+    if(!ym||ym.length!==7) return;
+    if(!realPorMes[ym]) realPorMes[ym]={ing:0,gas:0};
+    if(m.tipo==="Ingreso") realPorMes[ym].ing+=m.importe;
+    else if(m.tipo==="Gasto") realPorMes[ym].gas+=m.importe;
+  });
+  Object.entries(realPorMes).forEach(([ym,v])=>{
+    balPorMes[ym]=Math.round((v.ing-v.gas)*100)/100;
+  });
+
+  // Ordenar desde 2024-01 y calcular acumulado
+  const balArr=Object.entries(balPorMes)
+    .filter(([ym])=>ym>="2024-01")
+    .sort((a,b)=>a[0].localeCompare(b[0]));
+  let acumB=0;
+  const acumData=balArr.map(([ym,bal])=>{
+    acumB+=bal;
+    return {mes:ym,acum:Math.round(acumB*100)/100};
+  });
+
+  const cAcum=document.getElementById("chart-acum");
+  if(acumData.length){
+    drawAreaChart("chart-acum",acumData.map(d=>d.mes.slice(5)),acumData.map(d=>d.acum),"#2c5f8a");
+  } else if(cAcum){
+    const ctx=cAcum.getContext("2d");
+    cAcum.width=cAcum.offsetWidth||320;cAcum.height=180;
+    ctx.clearRect(0,0,cAcum.width,cAcum.height);
+  }
+
+  renderMetas();
+  renderUSD();
+}
+
+// ═══════════════════════════════════════════
+// MIS DÓLARES (cash USD billete)
+// ═══════════════════════════════════════════
+// Calcula y renderiza el saldo USD billete del usuario (sin inversiones):
+// - Ingresos USD: suman
+// - Gastos USD: restan
+// - Ahorros USD: suman al fondo USD
+// - Retiros del fondo USD: restan del fondo USD (no afectan el cash gastable)
+function renderUSD(){
+  const card=document.getElementById("usd-card");
+  if(!card) return;
+
+  // Ingresos USD del usuario
+  const ingresosUSD=movs
+    .filter(m=>m.tipo==="Ingreso"&&m.moneda==="USD"&&m.importeOrig)
+    .reduce((s,m)=>s+m.importeOrig,0);
+  // Gastos USD normales (no ahorros ni retiros)
+  const gastosUSD=movs
+    .filter(m=>m.tipo==="Gasto"&&m.moneda==="USD"&&m.importeOrig&&!m.esAhorro&&!m.usaAhorro)
+    .reduce((s,m)=>s+m.importeOrig,0);
+  // Ahorros USD: depósitos al fondo USD
+  const ahorrosUSD=movs
+    .filter(m=>m.tipo==="Gasto"&&m.moneda==="USD"&&m.importeOrig&&m.esAhorro)
+    .reduce((s,m)=>s+m.importeOrig,0);
+  // Retiros del fondo USD
+  const retirosUSD=movs
+    .filter(m=>m.tipo==="Gasto"&&m.moneda==="USD"&&m.importeOrig&&m.usaAhorro)
+    .reduce((s,m)=>s+m.importeOrig,0);
+
+  // Si no hay ningún movimiento USD, no mostramos la card
+  if(ingresosUSD===0 && gastosUSD===0 && ahorrosUSD===0 && retirosUSD===0){
+    card.style.display="none";
+    return;
+  }
+  card.style.display="block";
+
+  // Cash disponible: ingresos - gastos
+  const cashUSD = ingresosUSD - gastosUSD;
+  // Fondo USD: ahorros - retiros
+  const fondoUSD = ahorrosUSD - retirosUSD;
+
+  const cashColor=cashUSD>=0?"save":"negative";
+  const fondoColor=fondoUSD>=0?"save":"negative";
+  document.getElementById("usd-kpis").innerHTML=`
+    <div class="chip"><div class="chip-label">Cash USD</div><div class="chip-val ${cashColor}">USD ${cashUSD.toFixed(2)}</div></div>
+    <div class="chip"><div class="chip-label">Fondo USD</div><div class="chip-val ${fondoColor}">USD ${fondoUSD.toFixed(2)}</div></div>
+    <div class="chip"><div class="chip-label">Total</div><div class="chip-val save">USD ${(cashUSD+fondoUSD).toFixed(2)}</div></div>`;
+
+  // Detalle desglosado
+  let html=`<div style="font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px">Detalle</div>`;
+  const items=[
+    {label:"📥 Ingresos USD", val:ingresosUSD, signo:1},
+    {label:"📤 Gastos USD", val:gastosUSD, signo:-1},
+    {label:"🏦 Ahorrado al fondo USD", val:ahorrosUSD, signo:1},
+    {label:"💸 Retirado del fondo USD", val:retirosUSD, signo:-1}
+  ].filter(x=>x.val>0);
+  items.forEach(it=>{
+    const color=it.signo>0?"var(--success)":"var(--danger)";
+    const sign=it.signo>0?"+":"-";
+    html+=`<div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--border);font-size:13px">
+      <span>${it.label}</span>
+      <strong style="color:${color}">${sign}USD ${it.val.toFixed(2)}</strong>
+    </div>`;
+  });
+  document.getElementById("usd-detail").innerHTML=html;
+  document.getElementById("usd-msg").innerHTML=`Saldo en dólares billete: cash + lo guardado en el fondo. Las inversiones en USD se ven en la pestaña Inversiones.`;
+}
+
+
+function drawAreaChart(canvasId, labels, values, color){
+  const canvas=document.getElementById(canvasId);
+  const ctx=canvas.getContext("2d");
+  const W=canvas.offsetWidth||320, H=180;
+  canvas.width=W; canvas.height=H;
+  ctx.clearRect(0,0,W,H);
+  const PAD={t:12,r:10,b:28,l:60};
+  const cW=W-PAD.l-PAD.r, cH=H-PAD.t-PAD.b;
+  const minV=Math.min(...values), maxV=Math.max(...values);
+  const range=(maxV-minV)||1;
+  const step=cW/(values.length-1||1);
+  const toY=v=>PAD.t+cH*(1-(v-minV)/range);
+  // Grid
+  ctx.strokeStyle="#e8e5df"; ctx.lineWidth=1;
+  for(let i=0;i<=3;i++){const y=PAD.t+cH*(i/3);ctx.beginPath();ctx.moveTo(PAD.l,y);ctx.lineTo(W-PAD.r,y);ctx.stroke();}
+  // Y labels
+  ctx.fillStyle="#888780"; ctx.font="9px system-ui"; ctx.textAlign="right";
+  for(let i=0;i<=3;i++){const v=minV+(range*(1-i/3));ctx.fillText(fmtAbbr(v),PAD.l-3,PAD.t+cH*(i/3)+3);}
+  // Fill
+  ctx.beginPath();
+  values.forEach((v,i)=>{const x=PAD.l+i*step;if(i===0)ctx.moveTo(x,toY(v));else ctx.lineTo(x,toY(v));});
+  ctx.lineTo(PAD.l+(values.length-1)*step,PAD.t+cH);ctx.lineTo(PAD.l,PAD.t+cH);ctx.closePath();
+  const grad=ctx.createLinearGradient(0,PAD.t,0,PAD.t+cH);
+  grad.addColorStop(0,color+"44");grad.addColorStop(1,color+"08");
+  ctx.fillStyle=grad;ctx.fill();
+  // Line
+  ctx.beginPath();
+  values.forEach((v,i)=>{const x=PAD.l+i*step;if(i===0)ctx.moveTo(x,toY(v));else ctx.lineTo(x,toY(v));});
+  ctx.strokeStyle=color;ctx.lineWidth=2;ctx.stroke();
+  // X labels
+  ctx.fillStyle="#888780"; ctx.textAlign="center"; ctx.font="9px system-ui";
+  labels.forEach((l,i)=>{if(i%Math.ceil(labels.length/5)===0)ctx.fillText(l,PAD.l+i*step,H-6);});
+}
+
+// ── METAS ──
+function openMetaModal(){document.getElementById("modal-meta").classList.add("open");}
+function closeMetaModal(){document.getElementById("modal-meta").classList.remove("open");}
+function guardarMeta(){
+  const nombre=document.getElementById("meta-nombre").value.trim();
+  const objetivo=parseFloat(document.getElementById("meta-objetivo").value)||0;
+  const emoji=document.getElementById("meta-emoji").value||"🎯";
+  if(!nombre||objetivo<=0){showToast("Completá nombre y objetivo");return;}
+  metas.push({id:Date.now(),nombre,objetivo,actual:0,emoji});
+  save();closeMetaModal();
+  document.getElementById("meta-nombre").value="";
+  document.getElementById("meta-objetivo").value="";
+  showToast("Meta creada ✓");renderMetas();
+}
+function renderMetas(){
+  const el=document.getElementById("metas-list");
+  const depCard=document.getElementById("depositar-card");
+  if(!metas.length){el.innerHTML=`<div class="empty" style="padding:24px"><div class="empty-icon">🎯</div>Creá tu primera meta</div>`;depCard.style.display="none";return;}
+  depCard.style.display="block";
+  document.getElementById("dep-meta").innerHTML=metas.map(m=>`<option value="${m.id}">${m.emoji} ${m.nombre}</option>`).join("");
+  el.innerHTML=metas.map(m=>{
+    const pct=Math.min(100,Math.round((m.actual/m.objetivo)*100));
+    const resta=Math.max(0,m.objetivo-m.actual);
+    return `<div style="padding:12px 0;border-bottom:1px solid var(--border)">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start">
+        <div>
+          <div style="font-size:14px;font-weight:600">${m.emoji} ${m.nombre}</div>
+          <div style="font-size:11px;color:var(--muted);margin-top:2px">${fmt(m.actual)} de ${fmt(m.objetivo)} · ${pct}% logrado</div>
+          ${resta>0?`<div style="font-size:11px;color:var(--save)">Faltan ${fmt(resta)}</div>`:`<div style="font-size:11px;color:var(--success);font-weight:600">✓ Meta alcanzada!</div>`}
+        </div>
+        <button class="btn-sm" style="color:var(--danger)" onclick="borrarMeta(${m.id})">×</button>
+      </div>
+      <div class="goal-bar-wrap"><div class="goal-bar-fill" style="width:${pct}%"></div></div>
+    </div>`;
+  }).join("");
+}
+function depositarMeta(){
+  const id=parseInt(document.getElementById("dep-meta").value);
+  const monto=parseFloat(document.getElementById("dep-monto").value)||0;
+  if(monto<=0){showToast("Ingresá un monto");return;}
+  const m=metas.find(x=>x.id===id);
+  if(m){m.actual=Math.round((m.actual+monto)*100)/100;save();showToast("Depósito registrado ✓");renderMetas();document.getElementById("dep-monto").value="";}
+}
+function borrarMeta(id){metas=metas.filter(m=>m.id!==id);save();renderMetas();}
+
+// ═══════════════════════════════════════════
+// IMPORTAR
+// ═══════════════════════════════════════════
+let importPreview=[];
+function renderImportHistory(){
+  const el=document.getElementById("import-history");
+  if(!importHistory.length){el.innerHTML=`<p style="font-size:13px;color:var(--muted);padding:6px 0">Sin importaciones aún</p>`;return;}
+  el.innerHTML=importHistory.slice(0,8).map(h=>`
+    <div style="display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--border)">
+      <div><div style="font-size:13px;font-weight:600">${h.nombre}</div><div style="font-size:11px;color:var(--muted)">${h.fecha} · ${h.registros} registros</div></div>
+      <span style="font-size:11px;background:var(--success-light);color:var(--success);padding:3px 9px;border-radius:12px;align-self:center">✓</span>
+    </div>`).join("");
+}
+
+function handleXlsx(input){
+  const file=input.files[0];if(!file)return;
+  setXlsxStatus("⏳ Leyendo archivo...","var(--muted)");
+  const reader=new FileReader();
+  reader.onload=e=>{
+    try{
+      // raw:true para recibir valores originales (fechas como serial, números como number)
+      // cellDates:true → fechas como Date objects (más confiable)
+      const wb=XLSX.read(new Uint8Array(e.target.result),{type:"array",cellDates:true});
+      const ws=wb.Sheets[wb.SheetNames[0]];
+      const rows=XLSX.utils.sheet_to_json(ws,{defval:"",raw:true});
+      if(!rows.length){setXlsxStatus("❌ Archivo vacío","var(--danger)");return;}
+      const keys=Object.keys(rows[0]);
+      const fc=(...ns)=>keys.find(k=>ns.some(n=>k.toLowerCase()===n.toLowerCase()))
+                     ||keys.find(k=>ns.some(n=>k.toLowerCase().includes(n.toLowerCase())));
+      const cFecha  =fc("fecha","date","día","dia");
+      const cTipo   =fc("ingreso/gasto","tipo","type");
+      const cImporte=fc("ars","importe","monto","amount","valor");
+      const cCat    =fc("categoría","categoria","categ");
+      const cSubcat =fc("subcategorías","subcategorias","subcat");
+      const cNota   =fc("nota","descrip","detalle","concepto");
+      const cMoneda =fc("moneda","currency");
+      const cCuenta =fc("cuenta","account");
+
+      const parsed=[];
+      rows.forEach((r,i)=>{
+        // ── FECHA ──────────────────────────────────────────────────────
+        let fecha="";
+        if(cFecha){
+          const raw=r[cFecha];
+          if(raw instanceof Date){
+            // XLSX.js a veces devuelve Date objects directo
+            fecha=raw.toISOString().slice(0,10);
+          } else if(typeof raw==="number" && raw>40000){
+            // Serial numérico Excel (días desde 1900-01-00)
+            const d=new Date(Math.round((raw-25569)*86400*1000));
+            fecha=d.toISOString().slice(0,10);
+          } else {
+            const s=String(raw||"").trim();
+            // DD/MM/YYYY HH:mm:ss o DD/MM/YYYY (formato argentino)
+            const dmY=s.match(/^(\d{1,2})[\/\-\.](\d{1,2})[\/\-\.](\d{4})/);
+            // YYYY-MM-DD con o sin hora
+            const iso=s.match(/^(\d{4}-\d{2}-\d{2})/);
+            // MM/DD/YYYY (formato americano)
+            const mdY=s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+            if(dmY)      fecha=`${dmY[3]}-${dmY[2].padStart(2,"0")}-${dmY[1].padStart(2,"0")}`;
+            else if(iso) fecha=iso[1];
+            else if(mdY) fecha=`${mdY[3]}-${mdY[1].padStart(2,"0")}-${mdY[2].padStart(2,"0")}`;
+            else if(s.length>=10) fecha=s.slice(0,10);
+          }
+        }
+        if(!fecha || fecha.length<7) return;
+
+        // ── TIPO ──────────────────────────────────────────────────────
+        const tipoRaw=cTipo?String(r[cTipo]||"").trim():"Gasto";
+        if(tipoRaw==="Dinero gastado") return; // duplicado contable
+        let tipo="Gasto";
+        if(tipoRaw==="Ingreso") tipo="Ingreso";
+        else if(tipoRaw.includes("nvers")) tipo="Inversion";
+
+        // ── IMPORTE ───────────────────────────────────────────────────
+        let importe=0;
+        if(cImporte){
+          const raw=r[cImporte];
+          if(typeof raw==="number"){
+            importe=Math.abs(raw);
+          } else {
+            let iv=String(raw||"").replace(/[$\s]/g,"").trim();
+            const lC=iv.lastIndexOf(","), lD=iv.lastIndexOf(".");
+            if(lC>lD) iv=iv.replace(/\./g,"").replace(",",".");
+            else iv=iv.replace(/,/g,"");
+            importe=Math.abs(parseFloat(iv)||0);
+          }
+        }
+        if(importe===0) return;
+
+        const moneda=cMoneda?String(r[cMoneda]||"ARS").trim():"ARS";
+        parsed.push({
+          id:Date.now()+i,
+          tipo,importe,moneda,
+          cat:   cCat   ?(String(r[cCat]   ||"").trim()||"Otros")  :"Otros",
+          subcat:cSubcat?(String(r[cSubcat]||"").trim()||"Varios")  :"Varios",
+          cuenta:cCuenta?String(r[cCuenta]||"").trim()              :"",
+          fecha,
+          nota:  cNota  ?String(r[cNota]  ||"").trim()              :"",
+          _source:"excel"
+        });
+      });
+
+      if(!parsed.length){
+        setXlsxStatus("❌ 0 movimientos detectados. Revisá que el archivo tenga columnas: Fecha, Ingreso/Gasto, ARS (o Importe).","var(--danger)");
+        return;
+      }
+      setXlsxStatus(`✓ ${parsed.length} movimientos detectados`,"var(--success)");
+      openImportPreview(parsed,`Excel: ${file.name}`);
+    }catch(err){
+      setXlsxStatus("❌ Error: "+err.message,"var(--danger)");
+    }
+  };
+  reader.readAsArrayBuffer(file);input.value="";
+}
+function setXlsxStatus(msg,color){const el=document.getElementById("xlsx-status");el.textContent=msg;el.style.color=color;}
+
+function openImportPreview(items, title){
+  importPreview = items;
+  document.getElementById("import-modal-title").textContent = title;
+  document.getElementById("import-count-badge").textContent = `${items.length} registros`;
+  renderImportPreviewList();
+  document.getElementById("modal-import").classList.add("open");
+}
+function closeImportModal(){document.getElementById("modal-import").classList.remove("open");importPreview=[];}
+function removeImportItem(idx){importPreview.splice(idx,1);document.getElementById("import-count-badge").textContent=`${importPreview.length} registros`;if(!importPreview.length){closeImportModal();return;}renderImportPreviewList();}
+function renderImportPreviewList(){
+  const el=document.getElementById("import-preview-list");
+  const C={Gasto:"var(--danger)",Ingreso:"var(--success)",Inversion:"var(--invest)"};
+  el.innerHTML=importPreview.map((m,i)=>`
+    <div style="display:flex;align-items:flex-start;gap:10px;padding:9px 0;border-bottom:1px solid var(--border)">
+      <div style="flex:1;min-width:0">
+        <div style="display:flex;gap:6px;align-items:center"><span style="font-size:11px;font-weight:600;color:${C[m.tipo]||"var(--muted)"}">${m.tipo}</span><span style="font-size:11px;color:var(--muted)">${m.fecha}</span></div>
+        <div style="font-size:13px;font-weight:600;margin-top:2px">${m.cat} · ${m.subcat}</div>
+        ${m.nota?`<div style="font-size:11px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${m.nota}</div>`:""}
+      </div>
+      <div style="text-align:right;flex-shrink:0">
+        <div style="font-size:13px;font-weight:600;color:${C[m.tipo]||"var(--text)"}">${fmt(m.importe)}</div>
+        <button onclick="removeImportItem(${i})" style="background:none;border:none;color:#ccc;font-size:15px;cursor:pointer">×</button>
+      </div>
+    </div>`).join("");
+}
+function confirmarImport(){
+  if(!importPreview.length)return;
+  const nombre=document.getElementById("import-modal-title").textContent;
+  // Detectar duplicados: mismo tipo, fecha, importe (con margen de centavos), categoría, nota
+  // Hash compacto para comparar rápido
+  const hashOf=(m)=>`${m.tipo}|${(m.fecha||"").slice(0,10)}|${Math.round((m.importe||0)*100)}|${m.cat||""}|${(m.nota||"").trim().slice(0,40)}`;
+  const existentes=new Set(movs.map(hashOf));
+  const nuevos=importPreview.filter(m=>!existentes.has(hashOf(m)));
+  const duplicados=importPreview.length-nuevos.length;
+  if(duplicados>0){
+    const msg=duplicados===importPreview.length
+      ? `Todos los ${duplicados} registros ya estaban cargados. No se importó nada.`
+      : `${duplicados} ${duplicados===1?"registro está":"registros están"} ya cargado${duplicados===1?"":"s"} y se ${duplicados===1?"omitirá":"omitirán"}.\n\nSe importarán ${nuevos.length} ${nuevos.length===1?"registro nuevo":"registros nuevos"}. ¿Continuar?`;
+    if(duplicados===importPreview.length){
+      showToast(`⚠ ${duplicados} duplicados omitidos`);
+      closeImportModal();
+      document.getElementById("xlsx-status").textContent="";
+      return;
+    }
+    if(!confirm(msg)){return;}
+  }
+  const cantidad=nuevos.length;
+  if(!cantidad){closeImportModal();return;}
+  movs=[...nuevos.map(m=>({...m})),...movs];
+  const histLabel=duplicados>0?`${nombre} (${duplicados} dup. omitidos)`:nombre;
+  importHistory.unshift({nombre:histLabel,fecha:new Date().toLocaleDateString("es-AR"),registros:cantidad});
+  if(importHistory.length>20)importHistory=importHistory.slice(0,20);
+  save();localStorage.setItem("fimphist3",JSON.stringify(importHistory));
+  closeImportModal();showToast(`${cantidad} registros importados ✓`);
+  document.getElementById("xlsx-status").textContent="";
+  renderImportHistory();
+}
+
+// ═══════════════════════════════════════════
+// EXPORT
+// ═══════════════════════════════════════════
+function renderExportStats(){
+  const ing=movs.filter(m=>m.tipo==="Ingreso").reduce((s,m)=>s+m.importe,0);
+  const gas=movs.filter(m=>m.tipo==="Gasto").reduce((s,m)=>s+m.importe,0);
+  document.getElementById("export-stats").innerHTML=`
+    <div style="display:flex;flex-direction:column;gap:9px;font-size:14px">
+      <div style="display:flex;justify-content:space-between"><span style="color:var(--muted)">Movimientos</span><strong>${movs.length}</strong></div>
+      <div style="display:flex;justify-content:space-between"><span style="color:var(--muted)">Registros tarjeta</span><strong>${tcs.length}</strong></div>
+      <div style="display:flex;justify-content:space-between"><span style="color:var(--muted)">Total ingresos</span><strong style="color:var(--success)">${fmt(ing)}</strong></div>
+      <div style="display:flex;justify-content:space-between"><span style="color:var(--muted)">Total gastos</span><strong style="color:var(--danger)">${fmt(gas)}</strong></div>
+      <div style="display:flex;justify-content:space-between;border-top:1px solid var(--border);padding-top:9px"><span style="color:var(--muted)">Balance neto</span><strong style="color:${ing-gas>=0?"var(--success)":"var(--danger)"}">${fmt(ing-gas)}</strong></div>
+    </div>`;
+}
+function exportarExcel(){
+  const desde=document.getElementById("exp-desde").value;
+  const hasta=document.getElementById("exp-hasta").value;
+  const data=movs.filter(m=>{const ym=(m.fecha||"").slice(0,7);return ym>=desde&&ym<=hasta;});
+  const wb=XLSX.utils.book_new();
+  if(data.length){
+    const ws=XLSX.utils.json_to_sheet(data.map(m=>({
+      Fecha:m.fecha,Tipo:m.tipo,Categoría:m.cat,Subcategorías:m.subcat||"",
+      Nota:m.nota||"",ARS:m.importe||0,Moneda:m.moneda||"ARS",Cuenta:m.cuenta||"",
+      Ticker:m.ticker||""
+    })));
+    ws["!cols"]=[{wch:12},{wch:12},{wch:22},{wch:22},{wch:28},{wch:14},{wch:8},{wch:16},{wch:10}];
+    XLSX.utils.book_append_sheet(wb,ws,"Movimientos");
+  }
+  if(tcs.length){
+    const ws2=XLSX.utils.json_to_sheet(tcs.map(t=>({
+      Descripción:t.desc,Tarjeta:t.tarjeta,Categoría:t.cat,"Total":t.total,
+      "Cuotas totales":t.cuotasTotal,"Cuota actual":t.cuotaActual,
+      "Valor por cuota":Math.round(t.total/t.cuotasTotal*100)/100,
+      "Saldo pendiente":Math.round((t.total/t.cuotasTotal)*Math.max(0,t.cuotasTotal-t.cuotaActual+1)*100)/100,
+      Fecha:t.fecha,Nota:t.nota||""
+    })));
+    XLSX.utils.book_append_sheet(wb,ws2,"Tarjetas");
+  }
+  const porMes={};
+  data.forEach(m=>{
+    const ym=(m.fecha||"").slice(0,7);if(!ym)return;
+    if(!porMes[ym])porMes[ym]={Mes:ym,Ingresos:0,Gastos:0};
+    if(m.tipo==="Ingreso")porMes[ym].Ingresos+=m.importe;
+    else if(m.tipo==="Gasto")porMes[ym].Gastos+=m.importe;
+  });
+  const res=Object.values(porMes).sort((a,b)=>a.Mes.localeCompare(b.Mes)).map(r=>({...r,Balance:Math.round((r.Ingresos-r.Gastos)*100)/100}));
+  if(res.length){XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(res),"Resumen mensual");}
+  if(!wb.SheetNames.length){showToast("Sin datos para exportar");return;}
+  XLSX.writeFile(wb,`finanzas_${desde}_${hasta}.xlsx`);showToast("Excel exportado ✓");
+}
+
+// ═══════════════════════════════════════════
+// CATEGORÍAS
+// ═══════════════════════════════════════════
+function openCatModal(){document.getElementById("modal-cat").classList.add("open");}
+function closeCatModal(){document.getElementById("modal-cat").classList.remove("open");}
+function guardarNuevaCat(){
+  const t=document.getElementById("new-cat-tipo").value;
+  const nombre=document.getElementById("new-cat-name").value.trim();
+  const subsRaw=document.getElementById("new-cat-subs").value.trim();
+  if(!nombre){showToast("Ingresá un nombre");return;}
+  const subs=subsRaw?subsRaw.split(",").map(s=>s.trim()).filter(Boolean):["Otros"];
+  if(!custom[t])custom[t]={};custom[t][nombre]=subs;save();
+  document.getElementById("new-cat-name").value="";document.getElementById("new-cat-subs").value="";
+  closeCatModal();showToast("Categoría agregada ✓");buildCats();buildTcCats();buildInvCats();renderCatManager();
+}
+function renderCatManager(){
+  const el=document.getElementById("cat-manager");let html="";
+  ["Gasto","Ingreso","Inversion","Tarjeta"].forEach(t=>{
+    const c=custom[t]||{};if(!Object.keys(c).length)return;
+    html+=`<p style="font-size:11px;font-weight:500;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin:12px 0 6px">${t}</p>`;
+    Object.entries(c).forEach(([cat,subs])=>{html+=`<div class="cat-row">
+      <div><div style="font-size:13px;font-weight:600">${cat}</div><div style="font-size:11px;color:var(--muted)">${subs.join(", ")}</div></div>
+      <button class="btn-sm" style="color:var(--danger)" onclick="borrarCat('${t}','${cat.replace(/'/g,"\\'")}')">Eliminar</button>
+    </div>`;});
+  });
+  if(!html)html=`<p style="font-size:13px;color:var(--muted);padding:8px 0">Sin categorías personalizadas</p>`;
+  el.innerHTML=html;
+}
+function borrarCat(t,cat){if(custom[t])delete custom[t][cat];save();buildCats();buildTcCats();buildInvCats();renderCatManager();showToast("Categoría eliminada");}
+
+// Evalúa una expresión simple de suma/resta para el campo importe
+// Acepta: 1500, 1500.50, 1500+750+300, 1500-200, etc. Solo dígitos, +, -, ., ,
+function evalImporte(str){
+  if(typeof str !== "string") str = String(str||"");
+  str = str.replace(/,/g, ".").replace(/\s/g, "");
+  if(!str) return 0;
+  // Solo dígitos, puntos, + y -
+  if(!/^[\d+\-.]+$/.test(str)) return parseFloat(str)||0;
+  // Si solo hay un número, devolvemos directo
+  if(!/[+\-]/.test(str.replace(/^-/, ""))) return parseFloat(str)||0;
+  // Evaluación manual segura (sin eval): partimos por + y -
+  try {
+    // Reemplazo "-" intermedio por "+-" para split unificado
+    const normalized = str.replace(/(?<=\d)-/g, "+-");
+    const parts = normalized.split("+").filter(Boolean);
+    let total = 0;
+    for(const p of parts){
+      const n = parseFloat(p);
+      if(isNaN(n)) return 0;
+      total += n;
+    }
+    return Math.round(total*100)/100;
+  } catch(e){
+    return parseFloat(str)||0;
+  }
+}
+// Mostrar resultado en vivo si hay operaciones
+function updateImporteCalc(){
+  const inp=document.getElementById("inp-importe");
+  const prev=document.getElementById("importe-calc-preview");
+  if(!inp||!prev) return;
+  const v=inp.value||"";
+  if(/[+\-].*\d/.test(v.replace(/^-/, ""))){
+    const total=evalImporte(v);
+    if(total>0){
+      prev.textContent=`= ${fmt(total)}`;
+      prev.style.display="block";
+    } else {
+      prev.style.display="none";
+    }
+  } else {
+    prev.style.display="none";
+  }
+}
+
+// Toggles "Es ahorro" y "Sale de ahorros" son mutuamente excluyentes
+function onAhorroToggle(){
+  if(document.getElementById("inp-ahorro").checked){
+    document.getElementById("inp-usa-ahorro").checked=false;
+  }
+}
+function onUsaAhorroToggle(){
+  if(document.getElementById("inp-usa-ahorro").checked){
+    document.getElementById("inp-ahorro").checked=false;
+  }
+}
+// Mismo comportamiento en el modal de edición
+function onEditAhorroToggle(){
+  const a=document.getElementById("edit-ahorro");
+  const u=document.getElementById("edit-usa-ahorro");
+  if(a&&u&&a.checked) u.checked=false;
+}
+function onEditUsaAhorroToggle(){
+  const a=document.getElementById("edit-ahorro");
+  const u=document.getElementById("edit-usa-ahorro");
+  if(a&&u&&u.checked) a.checked=false;
+}
+
+// Atajos de fecha rápidos para los formularios
+function setFechaQuick(inputId, deltaDays){
+  const d=new Date();
+  d.setDate(d.getDate()+deltaDays);
+  document.getElementById(inputId).value=d.toISOString().slice(0,10);
+}
+
+// ═══════════════════════════════════════════
+// TEMA (claro / oscuro / auto)
+// ═══════════════════════════════════════════
+function setTheme(t){
+  localStorage.setItem("ftheme",t);
+  applyTheme();
+  // Actualizar botones activos
+  document.querySelectorAll(".theme-btn").forEach(b=>{
+    b.style.background=b.dataset.theme===t?"var(--accent)":"";
+    b.style.color=b.dataset.theme===t?"#fff":"";
+  });
+}
+function applyTheme(){
+  const t=localStorage.getItem("ftheme")||"auto";
+  if(t==="auto"){
+    const dark=window.matchMedia("(prefers-color-scheme: dark)").matches;
+    document.documentElement.setAttribute("data-theme", dark?"dark":"light");
+  } else {
+    document.documentElement.setAttribute("data-theme", t);
+  }
+  // Marcar botones activos al entrar
+  setTimeout(()=>{
+    document.querySelectorAll(".theme-btn").forEach(b=>{
+      b.style.background=b.dataset.theme===t?"var(--accent)":"";
+      b.style.color=b.dataset.theme===t?"#fff":"";
+    });
+  },50);
+}
+// Aplicar al inicio
+applyTheme();
+// Reaccionar a cambios del sistema cuando esté en auto
+if(window.matchMedia){
+  window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change",()=>{
+    if((localStorage.getItem("ftheme")||"auto")==="auto") applyTheme();
+  });
+}
+
+
+// Genera un HTML imprimible que se puede guardar como PDF desde el navegador
+function exportarPDF(){
+  const desde=document.getElementById("exp-desde").value;
+  const hasta=document.getElementById("exp-hasta").value||desde;
+  if(!desde){showToast("Indicá el mes en 'Desde'");return;}
+  // Filtrar movimientos en el rango
+  const inRange=movs.filter(m=>{
+    const ym=String(m.fecha||"").slice(0,7);
+    return ym>=desde && ym<=hasta;
+  }).sort((a,b)=>(a.fecha||"").localeCompare(b.fecha||""));
+
+  if(!inRange.length){showToast("Sin movimientos en ese rango");return;}
+
+  const ing=inRange.filter(m=>m.tipo==="Ingreso").reduce((s,m)=>s+m.importe,0);
+  const gas=inRange.filter(m=>m.tipo==="Gasto"&&!m.esAhorro).reduce((s,m)=>s+m.importe,0);
+  const aho=inRange.filter(m=>m.tipo==="Gasto"&&m.esAhorro).reduce((s,m)=>s+m.importe,0);
+  const inv=inRange.filter(m=>m.tipo==="Inversion").reduce((s,m)=>s+m.importe,0);
+  const balance=ing-gas-aho;
+
+  // Por categoría (gastos)
+  const porCat={};
+  inRange.filter(m=>m.tipo==="Gasto"&&!m.esAhorro).forEach(m=>{
+    porCat[m.cat]=(porCat[m.cat]||0)+m.importe;
+  });
+  const catSorted=Object.entries(porCat).sort((a,b)=>b[1]-a[1]);
+
+  const titulo=desde===hasta?mesLbl(desde):`${mesLbl(desde)} – ${mesLbl(hasta)}`;
+  const html=`<!DOCTYPE html><html><head><meta charset="utf-8"><title>Reporte ${titulo}</title>
+  <style>
+    body{font-family:-apple-system,Helvetica,sans-serif;padding:30px;max-width:800px;margin:auto;color:#222}
+    h1{margin:0 0 4px;font-size:24px}.sub{color:#666;font-size:14px;margin-bottom:24px}
+    .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:24px}
+    .kpi{padding:12px;border:1px solid #ddd;border-radius:8px}
+    .kpi-label{font-size:11px;color:#666;text-transform:uppercase}
+    .kpi-val{font-size:18px;font-weight:600;margin-top:4px}
+    .pos{color:#2d7a3a}.neg{color:#a32d2d}.inv{color:#534ab7}.save{color:#1a6b6b}
+    h2{font-size:16px;margin:24px 0 10px;border-bottom:1px solid #ddd;padding-bottom:6px}
+    table{width:100%;border-collapse:collapse;font-size:12px}
+    th,td{text-align:left;padding:6px 8px;border-bottom:1px solid #eee}
+    th{font-size:10px;text-transform:uppercase;color:#666;background:#fafafa}
+    .right{text-align:right}
+    @media print{body{padding:15mm}}
+  </style></head><body>
+  <h1>Reporte de Enola</h1>
+  <div class="sub">${titulo} · Generado el ${new Date().toLocaleDateString("es-AR")}</div>
+  <div class="kpis">
+    <div class="kpi"><div class="kpi-label">Ingresos</div><div class="kpi-val pos">${fmtS(ing)}</div></div>
+    <div class="kpi"><div class="kpi-label">Gastos</div><div class="kpi-val neg">${fmtS(gas)}</div></div>
+    <div class="kpi"><div class="kpi-label">Ahorrado</div><div class="kpi-val save">${fmtS(aho)}</div></div>
+    <div class="kpi"><div class="kpi-label">Balance</div><div class="kpi-val ${balance>=0?"pos":"neg"}">${fmtS(balance)}</div></div>
+  </div>
+  ${inv>0?`<p style="font-size:12px;color:#534ab7;margin-bottom:20px">◈ Inversiones del período: ${fmtS(inv)}</p>`:""}
+  ${catSorted.length?`<h2>Gastos por categoría</h2>
+  <table><thead><tr><th>Categoría</th><th class="right">Total</th><th class="right">% del total</th></tr></thead><tbody>
+    ${catSorted.map(([c,v])=>`<tr><td>${c}</td><td class="right neg">${fmtS(v)}</td><td class="right">${gas>0?Math.round(v/gas*100):0}%</td></tr>`).join("")}
+  </tbody></table>`:""}
+  <h2>Detalle de movimientos (${inRange.length})</h2>
+  <table><thead><tr><th>Fecha</th><th>Tipo</th><th>Categoría</th><th>Nota</th><th class="right">Importe</th></tr></thead><tbody>
+    ${inRange.map(m=>{
+      const cls=m.tipo==="Ingreso"?"pos":m.tipo==="Inversion"?"inv":m.esAhorro?"save":"neg";
+      const sign=m.tipo==="Ingreso"?"+":"-";
+      return `<tr>
+        <td>${(m.fecha||"").split("-").reverse().slice(0,3).join("/")}</td>
+        <td>${m.tipo}${m.esAhorro?" 🏦":""}</td>
+        <td>${m.cat||""}</td>
+        <td style="font-size:11px;color:#666">${(m.nota||"").slice(0,40)}</td>
+        <td class="right ${cls}">${sign}${fmtS(m.importe)}</td>
+      </tr>`;
+    }).join("")}
+  </tbody></table>
+  <p style="margin-top:30px;font-size:11px;color:#999;text-align:center">Para guardar como PDF: Menú del navegador → Imprimir → Guardar como PDF</p>
+  </body></html>`;
+  // Abrimos en una ventana nueva e imprimimos
+  const win=window.open("","_blank");
+  if(!win){showToast("Permití ventanas emergentes para exportar a PDF");return;}
+  win.document.write(html);
+  win.document.close();
+  setTimeout(()=>{win.print();},500);
+}
+
+function exportarBackup(){
+  const backup={
+    version:1,
+    fecha:new Date().toISOString(),
+    app:"Enola",
+    datos:{
+      movs,
+      tcs,
+      custom,
+      metas: JSON.parse(localStorage.getItem("fmetas")||"[]"),
+      importHistory
+    }
+  };
+  const blob=new Blob([JSON.stringify(backup,null,2)],{type:"application/json"});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement("a");
+  const ts=new Date().toISOString().slice(0,10);
+  a.href=url;
+  a.download=`enola-backup-${ts}.json`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  setTimeout(()=>URL.revokeObjectURL(url),1000);
+  showToast("✓ Backup descargado");
+}
+
+function restaurarBackup(input){
+  const file=input.files[0];
+  if(!file) return;
+  const reader=new FileReader();
+  reader.onload=(e)=>{
+    try{
+      const backup=JSON.parse(e.target.result);
+      if(!backup.datos||!Array.isArray(backup.datos.movs)){
+        showToast("❌ Archivo inválido");
+        input.value="";
+        return;
+      }
+      const cant=backup.datos.movs.length;
+      const cantTc=(backup.datos.tcs||[]).length;
+      if(!confirm(`Restaurar backup del ${(backup.fecha||"").slice(0,10)}?\n\n• ${cant} movimientos\n• ${cantTc} tarjetas\n\nEsto reemplaza TODOS los datos actuales.`)){
+        input.value="";
+        return;
+      }
+      movs=backup.datos.movs||[];
+      tcs=backup.datos.tcs||[];
+      custom=backup.datos.custom||{Gasto:{},Ingreso:{},Inversion:{},Tarjeta:{}};
+      // Migración: si custom no tiene la clave Tarjeta
+      if(!custom.Tarjeta) custom.Tarjeta={};
+      importHistory=backup.datos.importHistory||[];
+      // Metas (van a su propia key)
+      if(Array.isArray(backup.datos.metas)){
+        localStorage.setItem("fmetas",JSON.stringify(backup.datos.metas));
+      }
+      save();
+      localStorage.setItem("fimphist3",JSON.stringify(importHistory));
+      showToast(`✓ Restaurados ${cant} movimientos`);
+      // Refrescar vistas
+      renderExportStats();
+      renderCatManager();
+      buildCats();
+      buildTcCats();
+      buildInvCats();
+      input.value="";
+    }catch(err){
+      showToast("❌ Error al leer el archivo");
+      console.error(err);
+      input.value="";
+    }
+  };
+  reader.readAsText(file);
+}
+
+// ═══════════════════════════════════════════
+// PRESUPUESTOS MENSUALES POR CATEGORÍA
+// ═══════════════════════════════════════════
+let presupuestos = JSON.parse(localStorage.getItem("fpresup")||"{}");
+// formato: { "Supermercado": 300000, "Delivery": 50000, ... }
+
+function savePresup(){
+  localStorage.setItem("fpresup", JSON.stringify(presupuestos));
+}
+
+let editingPresupCat=null;
+
+function openPresupModal(catEdit){
+  editingPresupCat=catEdit||null;
+  // Llenar select de categorías de Gasto
+  const cats=getCats("Gasto");
+  const sel=document.getElementById("presup-cat");
+  sel.innerHTML=Object.keys(cats).map(c=>`<option ${c===catEdit?"selected":""}>${c}</option>`).join("");
+  if(catEdit) sel.value=catEdit;
+  document.getElementById("presup-modal-title").textContent=catEdit?`Editar presupuesto: ${catEdit}`:"Nuevo presupuesto";
+  document.getElementById("presup-monto").value=catEdit?(presupuestos[catEdit]||""):"";
+  if(catEdit) sel.disabled=true; else sel.disabled=false;
+  document.getElementById("modal-presup").classList.add("open");
+}
+function closePresupModal(){
+  document.getElementById("modal-presup").classList.remove("open");
+  document.getElementById("presup-cat").disabled=false;
+  editingPresupCat=null;
+}
+function guardarPresup(){
+  const cat=document.getElementById("presup-cat").value;
+  const monto=parseFloat(document.getElementById("presup-monto").value)||0;
+  if(monto<=0){showToast("Ingresá un monto válido");return;}
+  presupuestos[cat]=Math.round(monto*100)/100;
+  savePresup();
+  closePresupModal();
+  renderPresupManager();
+  renderMovs();
+  showToast("Presupuesto guardado ✓");
+}
+function borrarPresup(cat){
+  if(!confirm(`¿Eliminar el presupuesto de "${cat}"?`)) return;
+  delete presupuestos[cat];
+  savePresup();
+  renderPresupManager();
+  renderMovs();
+  showToast("Presupuesto eliminado");
+}
+
+// Renderiza la lista de presupuestos en Config con barra de progreso del mes actual
+function renderPresupManager(){
+  const el=document.getElementById("presup-manager");
+  if(!el) return;
+  const cats=Object.keys(presupuestos);
+  if(!cats.length){
+    el.innerHTML=`<p style="font-size:13px;color:var(--muted);padding:8px 0">Sin presupuestos cargados</p>`;
+    return;
+  }
+  // Calcular gasto del mes actual por categoría
+  const ymHoy=new Date().toISOString().slice(0,7);
+  const gastoMes={};
+  movs.forEach(m=>{
+    if(m.tipo!=="Gasto"||m.esAhorro) return;
+    const ym=String(m.fecha||"").slice(0,7);
+    if(ym===ymHoy) gastoMes[m.cat]=(gastoMes[m.cat]||0)+m.importe;
+  });
+  el.innerHTML=cats.sort().map(cat=>{
+    const tope=presupuestos[cat];
+    const gastado=gastoMes[cat]||0;
+    const pct=Math.min(100, Math.round(gastado/tope*100));
+    const restante=Math.max(0, tope-gastado);
+    let color="var(--success)";
+    if(pct>=100) color="var(--danger)";
+    else if(pct>=80) color="var(--warning)";
+    return `<div style="margin-bottom:14px;padding-bottom:12px;border-bottom:1px solid var(--border)">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+        <div style="font-size:13px;font-weight:600">${ICONS[cat]||"•"} ${cat}</div>
+        <div style="display:flex;gap:6px">
+          <button class="btn-sm" onclick="openPresupModal('${cat.replace(/'/g,"\\'")}')">Editar</button>
+          <button class="btn-sm" style="color:var(--danger)" onclick="borrarPresup('${cat.replace(/'/g,"\\'")}')">×</button>
+        </div>
+      </div>
+      <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px">
+        <span style="color:var(--muted)">${fmtS(gastado)} / ${fmtS(tope)}</span>
+        <span style="color:${color};font-weight:600">${pct}%</span>
+      </div>
+      <div style="background:var(--bg);height:8px;border-radius:4px;overflow:hidden">
+        <div style="height:100%;width:${pct}%;background:${color};transition:width .3s"></div>
+      </div>
+      <div style="font-size:11px;color:var(--muted);margin-top:4px">${pct>=100?`⚠ Excedido por ${fmtS(gastado-tope)}`:`Restante este mes: ${fmtS(restante)}`}</div>
+    </div>`;
+  }).join("");
+}
+
+// ═══════════════════════════════════════════
+// RENOMBRAR CATEGORÍA (edición masiva)
+// ═══════════════════════════════════════════
+function openRenameModal(){
+  // Lista todas las categorías que aparecen en movimientos (no solo las predefinidas)
+  const usadas=new Set();
+  movs.forEach(m=>{if(m.cat) usadas.add(m.cat);});
+  const cats=Array.from(usadas).sort();
+  if(!cats.length){showToast("No hay categorías cargadas todavía");return;}
+  document.getElementById("rename-cat-from").innerHTML=cats.map(c=>`<option>${c}</option>`).join("");
+  document.getElementById("rename-cat-to").value="";
+  updateRenameInfo();
+  document.getElementById("modal-rename").classList.add("open");
+}
+function closeRenameModal(){
+  document.getElementById("modal-rename").classList.remove("open");
+}
+function updateRenameInfo(){
+  const cat=document.getElementById("rename-cat-from").value;
+  const cant=movs.filter(m=>m.cat===cat).length;
+  document.getElementById("rename-info").textContent=`${cant} ${cant===1?"movimiento":"movimientos"} con esta categoría`;
+}
+function aplicarRename(){
+  const from=document.getElementById("rename-cat-from").value;
+  const to=document.getElementById("rename-cat-to").value.trim();
+  if(!to){showToast("Ingresá el nuevo nombre");return;}
+  if(to===from){closeRenameModal();return;}
+  let cant=0;
+  movs.forEach(m=>{
+    if(m.cat===from){m.cat=to;cant++;}
+  });
+  // Si había presupuesto para la cat vieja, lo migramos
+  if(presupuestos[from]){
+    presupuestos[to]=presupuestos[from];
+    delete presupuestos[from];
+    savePresup();
+  }
+  save();
+  closeRenameModal();
+  showToast(`✓ ${cant} movimientos renombrados`);
+  renderMovs();
+  renderPresupManager();
+  renderCatManager();
+}
+
+function confirmarBorrarTodo(){
+  // Two-step confirmation
+  const el = document.querySelector('[onclick="confirmarBorrarTodo()"]');
+  if(el.dataset.confirm !== "1"){
+    el.textContent = "⚠ Tocá de nuevo para confirmar";
+    el.style.background = "var(--danger)";
+    el.style.color = "#fff";
+    el.dataset.confirm = "1";
+    setTimeout(()=>{
+      el.textContent = "🗑 Borrar todos los movimientos";
+      el.style.background = "#fff";
+      el.style.color = "var(--danger)";
+      el.dataset.confirm = "0";
+    }, 3000);
+    return;
+  }
+  movs = [];
+  tcs = [];
+  importHistory = [];
+  save();
+  localStorage.setItem("fimphist3", JSON.stringify([]));
+  showToast("Todos los movimientos eliminados");
+  renderExportStats();
+}
+
+// ═══════════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════════
+init();
+
+// ═══════════════════════════════════════════
+// SERVICE WORKER (PWA)
+// ═══════════════════════════════════════════
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("sw.js")
+      .then(reg => console.log("Service worker registrado:", reg.scope))
+      .catch(err => console.warn("Error al registrar service worker:", err));
+  });
+  // Pedir storage persistente para que Android no borre los datos
+  if (navigator.storage && navigator.storage.persist) {
+    navigator.storage.persist().then(granted => {
+      console.log(granted ? "Storage persistente concedido" : "Storage persistente denegado");
+    });
+  }
+}
+</script>
+</body>
+</html>
